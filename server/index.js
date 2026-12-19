@@ -1,0 +1,67 @@
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { Game,TICK_RATE } from './game.js';
+const PUBLIC=new URL('../public/',import.meta.url);
+const assets={'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
+const json=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data))};
+async function body(req){
+  let text='';for await(const chunk of req){text+=chunk;if(text.length>4096)throw Error('Request too large')}
+  const data=JSON.parse(text||'{}');if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid JSON');return data;
+}
+export function createServer(){
+  const game=new Game(),streams=new Map();
+  const server=http.createServer(async(req,res)=>{
+    try{
+      const url=new URL(req.url,'http://localhost');
+      res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
+      res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
+      if(req.method==='GET'&&url.pathname==='/health')return json(res,200,{ok:true,rooms:game.rooms.size});
+      if(req.method==='GET'&&Object.hasOwn(assets,url.pathname)){const [file,mime]=assets[url.pathname];res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-cache'});return res.end(await readFile(new URL(file,PUBLIC)))}
+      if(req.method==='POST'&&url.pathname==='/api/join'){
+        const data=await body(req);
+        if(!data.code&&game.rooms.size>=100)return json(res,503,{error:'Server busy'});
+        return json(res,200,game.join(data))
+      }
+      const token=req.headers.authorization?.startsWith('Bearer ')?req.headers.authorization.slice(7):req.method==='GET'?url.searchParams.get('token'):null;
+      const session=game.session(token);
+      if(req.method==='GET'&&url.pathname==='/api/events'){
+        if(!session)return json(res,401,{error:'Invalid session'});
+        if(streams.has(token))streams.get(token).end();
+        session.t.lastSeen=Date.now();
+        res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
+        res.write('retry: 1000\n\n');streams.set(token,res);
+        res.on('close',()=>{if(streams.get(token)===res)streams.delete(token)});
+        return;
+      }
+      if(req.method==='POST'&&url.pathname==='/api/input'){if(!session)return json(res,401,{error:'Invalid session'});game.input(token,await body(req));return json(res,200,{ok:true})}
+      if(req.method==='POST'&&url.pathname==='/api/rematch'){
+        if(!session)return json(res,401,{error:'Invalid session'});
+        game.rematch(token);return json(res,200,{ok:true});
+      }
+      if(req.method==='POST'&&url.pathname==='/api/leave'){game.leave(token);streams.get(token)?.end();streams.delete(token);return json(res,200,{ok:true})}
+      json(res,404,{error:'Not found'});
+    }catch(e){if(!res.headersSent)json(res,400,{error:e.message||'Bad request'});else res.end()}
+  });
+  const tick=setInterval(()=>{
+    game.step();
+    {
+      const snapshots=new Map();
+      for(const [token,res]of streams){
+        const s=game.session(token);
+        if(!s){res.end();streams.delete(token);continue}
+        if(res.destroyed||res.writableLength>256000){res.destroy();streams.delete(token);continue}
+        if(s.room.tick%2!==0)continue;
+        if(!snapshots.has(s.room.code))snapshots.set(s.room.code,JSON.stringify(game.snapshot(s.room)));
+        res.write('data: '+snapshots.get(s.room.code)+'\n\n');
+      }
+    }
+  },1000/TICK_RATE).unref();
+  server.on('close',()=>clearInterval(tick));
+  return {server,game,shutdown:()=>{clearInterval(tick);for(const s of streams.values())s.end();server.close()}};
+}
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+  const {server,shutdown}=createServer();const port=Number(process.env.PORT||8080);
+  server.listen(port,'0.0.0.0',()=>console.log('Ironburst Arena: http://localhost:'+port));
+  process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
+}

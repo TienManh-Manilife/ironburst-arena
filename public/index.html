@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ironburst Arena — Battle Arena</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Ironburst Arena"><span class="brandmark">I<span>▲</span></span><span>IRONBURST <b>ARENA</b><small>TACTICAL TANK COMBAT</small></span></a>
+  <div class="status"><span class="dot" id="signal"></span><span id="serverStatus">Checking server</span><span class="version">ALPHA 0.2</span></div>
+</header>
+<main class="layout">
+  <aside class="sidebar" id="lobby">
+    <div class="eyebrow">DEPLOYMENT</div><h1>Choose your<br>battle.</h1>
+    <label for="name">PILOT NAME</label><input id="name" maxlength="20" value="NTM" autocomplete="nickname">
+    <label>GAME MODE</label>
+    <div class="modes" aria-label="Game mode">
+      <button class="mode selected" data-mode="solo"><span class="mode-icon">◎</span><span><strong>Solo training</strong><small>You vs. 3 bots</small></span><span class="check">✓</span></button>
+      <button class="mode" data-mode="pve"><span class="mode-icon">◆</span><span><strong>Co-op PvE</strong><small>Friends vs. 5 bots</small></span><span class="check">✓</span></button>
+      <button class="mode" data-mode="pvp"><span class="mode-icon">✦</span><span><strong>Team PvP</strong><small>Up to 10 players</small></span><span class="check">✓</span></button>
+    </div>
+    <label>TANK CLASS</label><div class="classes" aria-label="Tank class">
+      <button data-class="striker" class="selected"><span class="class-symbol blue">▰</span>Striker<small>Balanced</small></button>
+      <button data-class="bulwark"><span class="class-symbol gold">⬣</span>Bulwark<small>Heavy</small></button>
+      <button data-class="scout"><span class="class-symbol teal">▸</span>Scout<small>Fast</small></button>
+    </div>
+    <button class="primary" id="deploy">DEPLOY <span>→</span></button>
+    <div class="joinline"><input id="code" maxlength="6" placeholder="Room code" aria-label="Room code"><button id="join">JOIN</button></div>
+    <p class="notice" id="notice" role="status"></p>
+  </aside>
+  <section class="battle">
+    <div class="arena-head"><div><div class="eyebrow">COMBAT ZONE / 01</div><h2>Foundry Outpost</h2></div><div class="room-tag" id="roomTag">LOCAL PREVIEW</div></div>
+    <div class="arena-frame">
+      <canvas id="arena" width="1200" height="760" aria-label="Tank battle arena"></canvas>
+      <div class="hud" id="hud" hidden><div class="score"><span id="blueScore">0</span><small>—</small><span id="redScore">0</span></div><div class="match-info"><strong id="matchTime">03:00</strong><small id="objective">FIRST TO 10</small></div><div class="hud-details"><span id="hpText">100 HP</span><i><b id="hpFill"></b></i><span id="dashText">DASH READY</span></div></div>
+      <div class="preview" id="preview"><span>FOUNDRY OUTPOST</span><h3>Enter the arena.</h3><p>Choose a tank and deploy to begin.</p></div>
+      <div class="match-overlay" id="matchOverlay" hidden>
+        <div class="match-card"><div class="eyebrow" id="matchKicker">ROUND</div><h3 id="matchTitle">Waiting for opponent</h3><p id="matchDetail"></p><button id="rematch" class="primary" hidden>PLAY AGAIN <span>→</span></button></div>
+      </div>
+      <div class="death" id="death" hidden>REDEPLOYING <span id="countdown"></span></div>
+    </div>
+    <div class="below"><div class="controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><kbd>Mouse</kbd> Aim & fire</span><span><kbd>Shift</kbd> Dash</span></div><div class="actions"><button id="copy" hidden>COPY CODE</button><button id="leave" hidden>LEAVE</button></div></div>
+    <section class="roster" id="roster" hidden><div class="eyebrow">LIVE ROSTER</div><div id="rosterList"></div></section>
+  </section>
+</main>
+<footer><span>IRONBURST ARENA · PROTOTYPE BUILD</span><span>Server-authoritative / 30 Hz simulation</span></footer>
+<script type="module" src="/app.js"></script>
+</body></html>
