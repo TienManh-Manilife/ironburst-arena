@@ -1,45 +1,55 @@
 <!doctype html>
 <html lang="vi">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ironburst Arena — Battle Arena</title><link rel="stylesheet" href="/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ironburst Arena</title><link rel="stylesheet" href="/style.css"></head>
 <body>
 <header class="topbar">
-  <a class="brand" href="/" aria-label="Ironburst Arena"><span class="brandmark">I<span>▲</span></span><span>IRONBURST <b>ARENA</b><small>TACTICAL TANK COMBAT</small></span></a>
-  <div class="status"><span class="dot" id="signal"></span><span id="serverStatus">Checking server</span><span class="version">ALPHA 0.2</span></div>
+  <a class="brand" href="/" aria-label="Ironburst Arena"><span class="brandmark">I</span><span>IRONBURST <b>ARENA</b></span></a>
+  <div class="header-right"><span id="serverStatus" class="server-status"><i id="signal"></i> Connecting</span><button id="mute" class="icon-button" title="Bật/tắt âm thanh" aria-label="Bật tắt âm thanh">♫</button><button id="fullscreen" class="icon-button" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button></div>
 </header>
-<main class="layout">
-  <aside class="sidebar" id="lobby">
-    <div class="eyebrow">DEPLOYMENT</div><h1>Choose your<br>battle.</h1>
-    <label for="name">PILOT NAME</label><input id="name" maxlength="20" value="NTM" autocomplete="nickname">
-    <label>GAME MODE</label>
-    <div class="modes" aria-label="Game mode">
-      <button class="mode selected" data-mode="solo"><span class="mode-icon">◎</span><span><strong>Solo training</strong><small>You vs. 3 bots</small></span><span class="check">✓</span></button>
-      <button class="mode" data-mode="pve"><span class="mode-icon">◆</span><span><strong>Co-op PvE</strong><small>Friends vs. 5 bots</small></span><span class="check">✓</span></button>
-      <button class="mode" data-mode="pvp"><span class="mode-icon">✦</span><span><strong>Team PvP</strong><small>Up to 10 players</small></span><span class="check">✓</span></button>
+<main class="workspace">
+ <section class="arena-panel">
+  <div class="arena-bar"><div><small id="arenaMode">COMBAT ARENA</small><strong id="arenaName">Foundry Outpost</strong></div><div id="matchHud" class="match-hud" hidden><b class="blue" id="blueScore">0</b><span><strong id="time">03:00</strong><small id="objective">FIRST TO 10</small></span><b class="red" id="redScore">0</b></div><div class="room-badge" id="roomTag">PREVIEW</div></div>
+  <div class="viewport" id="viewport">
+    <div class="canvas-wrap" id="canvasWrap"><canvas id="arena" width="1200" height="760" aria-label="Đấu trường xe tăng"></canvas>
+    <div class="overlay welcome" id="preview"><div><small>IRONBURST ARENA</small><h1>Enter the arena<span>.</span></h1><p>Chọn xe tăng, chế độ và bắt đầu chiến đấu.</p></div></div>
+    <div class="overlay" id="roundOverlay" hidden><div class="round-card"><small id="roundKicker">ROUND</small><h2 id="roundTitle">Waiting for opponent</h2><p id="roundDetail"></p><button id="rematch" class="primary" hidden>CHƠI LẠI →</button></div></div>
+    <div id="death" hidden class="death">ĐANG HỒI SINH <span id="countdown"></span></div>
+    <div class="map-legend"><span class="blue">● BLUE</span><span class="red">● RED</span></div>
     </div>
-    <label>TANK CLASS</label><div class="classes" aria-label="Tank class">
-      <button data-class="striker" class="selected"><span class="class-symbol blue">▰</span>Striker<small>Balanced</small></button>
-      <button data-class="bulwark"><span class="class-symbol gold">⬣</span>Bulwark<small>Heavy</small></button>
-      <button data-class="scout"><span class="class-symbol teal">▸</span>Scout<small>Fast</small></button>
-    </div>
-    <button class="primary" id="deploy">DEPLOY <span>→</span></button>
-    <div class="joinline"><input id="code" maxlength="6" placeholder="Room code" aria-label="Room code"><button id="join">JOIN</button></div>
-    <p class="notice" id="notice" role="status"></p>
-  </aside>
-  <section class="battle">
-    <div class="arena-head"><div><div class="eyebrow">COMBAT ZONE / 01</div><h2>Foundry Outpost</h2></div><div class="room-tag" id="roomTag">LOCAL PREVIEW</div></div>
-    <div class="arena-frame">
-      <canvas id="arena" width="1200" height="760" aria-label="Tank battle arena"></canvas>
-      <div class="hud" id="hud" hidden><div class="score"><span id="blueScore">0</span><small>—</small><span id="redScore">0</span></div><div class="match-info"><strong id="matchTime">03:00</strong><small id="objective">FIRST TO 10</small></div><div class="hud-details"><span id="hpText">100 HP</span><i><b id="hpFill"></b></i><span id="dashText">DASH READY</span></div></div>
-      <div class="preview" id="preview"><span>FOUNDRY OUTPOST</span><h3>Enter the arena.</h3><p>Choose a tank and deploy to begin.</p></div>
-      <div class="match-overlay" id="matchOverlay" hidden>
-        <div class="match-card"><div class="eyebrow" id="matchKicker">ROUND</div><h3 id="matchTitle">Waiting for opponent</h3><p id="matchDetail"></p><button id="rematch" class="primary" hidden>PLAY AGAIN <span>→</span></button></div>
-      </div>
-      <div class="death" id="death" hidden>REDEPLOYING <span id="countdown"></span></div>
-    </div>
-    <div class="below"><div class="controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><kbd>Mouse</kbd> Aim & fire</span><span><kbd>Shift</kbd> Dash</span></div><div class="actions"><button id="copy" hidden>COPY CODE</button><button id="leave" hidden>LEAVE</button></div></div>
-    <section class="roster" id="roster" hidden><div class="eyebrow">LIVE ROSTER</div><div id="rosterList"></div></section>
-  </section>
+  </div>
+  <div class="controlbar">
+    <span><kbd>W A S D</kbd> Di chuyển</span><span><kbd>Chuột</kbd> Ngắm / bắn</span><span><kbd>Q</kbd><kbd>E</kbd> Kỹ năng</span><span><kbd>Shift</kbd> Lướt</span>
+    <button id="copyCode" class="compact" hidden>MÃ PHÒNG</button><button id="leave" class="compact danger" hidden>RỜI TRẬN</button>
+  </div>
+ </section>
+ <aside class="panel" id="setup">
+  <div class="panel-title"><div><small>DEPLOYMENT</small><h2>Chọn trận đấu</h2></div><span class="pilot-mark">✦</span></div>
+  <nav class="tabs" aria-label="Cấu hình trận"><button data-tab="mode" class="active">Chế độ</button><button data-tab="tank">Xe tăng</button><button data-tab="lan">Phòng LAN</button></nav>
+  <div class="tab-pane" id="tab-mode">
+    <label for="name">TÊN NGƯỜI CHƠI</label><input id="name" value="NTM" maxlength="20" autocomplete="nickname">
+    <label>CHẾ ĐỘ THI ĐẤU</label><div id="modeGrid" class="mode-grid"></div>
+    <div class="bot-head"><label for="botCount">SỐ LƯỢNG BOT</label><strong id="botValue">3</strong></div>
+    <input type="range" id="botCount" min="1" max="10" value="3" aria-label="Số bot">
+    <label>ĐỘ THÔNG MINH BOT</label><div class="segmented" id="difficulty"><button data-difficulty="easy">Dễ</button><button data-difficulty="normal" class="active">Vừa</button><button data-difficulty="hard">Khó</button></div>
+  </div>
+  <div class="tab-pane" id="tab-tank" hidden><label>CHỌN XE TĂNG</label><div id="tankGrid" class="tank-grid"></div><div id="tankDetail" class="tank-detail"></div></div>
+  <div class="tab-pane" id="tab-lan" hidden>
+    <div class="lan-guide"><strong>Cùng mạng LAN</strong><p>Truy cập địa chỉ IP của máy chủ, chọn phòng hoặc nhập mã phòng.</p><span id="hostAddress"></span></div>
+    <div class="list-heading"><label>PHÒNG ĐANG MỞ</label><button id="refreshRooms" class="compact">↻</button></div>
+    <div id="rooms" class="rooms"></div><div class="room-pagination"><button id="prevPage" class="compact">‹</button><small id="pageLabel">1/1</small><button id="nextPage" class="compact">›</button></div>
+    <label for="code">MÃ PHÒNG</label><div class="joinline"><input id="code" placeholder="VD: A1B2C3" maxlength="6"><button id="join" class="compact">VÀO</button></div>
+  </div>
+  <div class="setup-bottom"><div id="selectedSummary" class="selection-summary"></div><button id="deploy" class="primary">TẠO TRẬN ĐẤU <span>→</span></button><p class="notice" id="notice" aria-live="polite"></p></div>
+ </aside>
+ <aside class="panel live-panel" id="livePanel" hidden>
+    <div class="panel-title"><div><small>ACTIVE PILOT</small><h2 id="pilotName">Pilot</h2></div><span class="pilot-mark" id="liveClass">✦</span></div>
+    <div class="health"><span id="hpText">100 HP</span><div class="health-track"><b id="hpFill"></b></div><span id="shieldText">0 khiên</span></div>
+    <div id="liveSkills" class="live-skills"></div>
+    <div class="battle-info"><div><small>PHÒNG</small><strong id="liveRoom">—</strong></div><div><small>BOT</small><strong id="liveBots">—</strong></div><div><small>K / D</small><strong id="liveKD">0 / 0</strong></div></div>
+    <div class="structure-info" id="structureInfo" hidden><label>CÔNG TRÌNH</label><div id="structures"></div></div>
+    <label>NGƯỜI CHƠI</label><div id="roster" class="roster"></div>
+    <div id="liveNotice" class="notice" aria-live="polite"></div>
+ </aside>
 </main>
-<footer><span>IRONBURST ARENA · PROTOTYPE BUILD</span><span>Server-authoritative / 30 Hz simulation</span></footer>
 <script type="module" src="/app.js"></script>
 </body></html>

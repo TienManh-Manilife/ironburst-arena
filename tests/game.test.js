@@ -88,3 +88,82 @@ test('expired last client frees room and session',()=>{
  g.step(1/30,t.lastSeen+46000);
  assert.equal(g.rooms.size,0);assert.equal(g.sessions.size,0);
 });
+
+import {TANKS,MODES,MAX_BOTS} from '../public/config.js';
+import {findPath} from '../server/game.js';
+
+test('bot counts and difficulties are server validated for every mode',()=>{
+ const g=new Game();
+ for(const mode of Object.keys(MODES)){
+  const s=g.join({mode,botCount:99,difficulty:'hard'}),r=g.session(s.token).room;
+  assert.equal(r.botCount,MAX_BOTS);
+  assert.equal([...r.tanks.values()].filter(t=>t.bot).length,MAX_BOTS);
+  assert.equal(r.difficulty,'hard');
+  g.leave(s.token);
+ }
+ const s=g.join({mode:'solo',botCount:0,difficulty:'invalid'});const r=g.session(s.token).room;
+ assert.equal(r.botCount,1);assert.equal(r.difficulty,'normal');
+ assert.equal(g.roomsList().length,0);
+});
+test('mixed teams with configurable bots start a PvP match and balance population',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',botCount:4}),b=g.join({code:a.code});
+ const r=g.session(a.token).room,all=[...r.tanks.values()];
+ assert.equal(r.phase,'playing');assert.equal(all.filter(t=>t.team==='blue').length,3);assert.equal(all.filter(t=>t.team==='red').length,3);
+ assert.equal(g.roomsList()[0].botCount,4);
+});
+test('each class has two server-authoritative abilities and cooldowns',()=>{
+ for(const type of Object.keys(TANKS)){
+  const g=new Game(),a=g.join({mode:'pvp',type}),b=g.join({code:a.code});
+  const {room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+  Object.assign(t,{x:265,y:220,angle:0});Object.assign(enemy,{x:370,y:220});
+  assert.equal(g.cast(r,t,0),true);assert.equal(g.cast(r,t,0),false);
+  assert.equal(t.skillCd[0],TANKS[type].skills[0].cd);
+  assert.equal(g.cast(r,t,1),true);assert.equal(g.cast(r,t,1),false);
+  assert.equal(t.skillCd[1],TANKS[type].skills[1].cd);
+  if(type==='striker'){assert.equal(r.bullets.length,3);assert.ok(t.boost>0)}
+  if(type==='bulwark'){assert.equal(t.shield,55);assert.equal(enemy.hp,enemy.maxHp-26)}
+  if(type==='scout'){assert.equal(r.mines.length,1);assert.ok(t.x>265)}
+  if(type==='warden'){assert.equal(r.bullets[0].kind,'frost')}
+ }
+});
+test('Bastion absorbs damage and Repair Field heals damaged allies',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'bulwark'}),b=g.join({code:a.code});
+ const {room:r,t}=g.session(a.token),attacker=g.session(b.token).t;
+ g.cast(r,t,0);g.damage(r,t,30,attacker);assert.equal(t.hp,t.maxHp);assert.equal(t.shield,25);
+ g.damage(r,t,40,attacker);assert.equal(t.hp,t.maxHp-15);assert.equal(t.shield,0);
+ const h=new Game(),s=h.join({mode:'pve',type:'warden',botCount:1}),s2=h.join({code:s.code});
+ const ward=h.session(s.token).t,friend=h.session(s2.token).t,room=h.session(s.token).room;
+ Object.assign(ward,{x:100,y:100,hp:50});Object.assign(friend,{x:165,y:95,hp:60});
+ h.cast(room,ward,0);assert.equal(ward.hp,77);assert.equal(friend.hp,87);
+});
+test('Siege protects core, destroys towers, wins by core destruction and resets structures',()=>{
+ const g=new Game(),a=g.join({mode:'siege',botCount:0}),b=g.join({code:a.code});
+ const {room:r,t}=g.session(a.token),enemyTeam=g.session(b.token).t.team;
+ const core=r.structures.find(s=>s.team===enemyTeam&&s.kind==='core'),towers=r.structures.filter(s=>s.team===enemyTeam&&s.kind==='tower');
+ g.damage(r,core,500,t);assert.equal(core.hp,420);
+ for(const tower of towers)g.damage(r,tower,500,t);
+ assert.ok(towers.every(s=>!s.hp));g.damage(r,core,500,t);
+ assert.equal(core.hp,0);assert.equal(r.winner,t.team);assert.equal(r.phase,'finished');
+ g.rematch(a.token);assert.ok(r.structures.every(s=>s.hp===s.maxHp));
+});
+test('Siege turret fires at opposing tank in range',()=>{
+ const g=new Game(),a=g.join({mode:'siege',botCount:0}),b=g.join({code:a.code}),r=g.session(a.token).room;
+ const tower=r.structures.find(s=>s.id==='blue-north'),enemy=g.session(b.token).t;
+ Object.assign(enemy,{x:tower.x+100,y:tower.y});g.updateStructures(r,1/30);
+ assert.ok(r.bullets.some(b=>b.owner===tower.id&&b.kind==='tower'));
+});
+test('A* routes around an authored wall',()=>{
+ const g=new Game(),s=g.join({mode:'solo',botCount:1}),r=g.session(s.token).room;
+ const path=findPath(r,{x:250,y:380},{x:450,y:380},16);
+ assert.ok(path.length>5);assert.ok(path.some(p=>p.y<240||p.y>520));assert.ok(Math.hypot(path.at(-1).x-450,path.at(-1).y-380)<50);
+});
+test('LAN room discovery and all client modules are served by HTTP',async()=>{
+ const {server,shutdown}=createServer();await new Promise(r=>server.listen(0,'0.0.0.0',r));
+ const base='http://127.0.0.1:'+server.address().port;
+ try{
+  for(const path of ['/','/app.js','/config.js','/render.js','/audio.js','/style.css']){const r=await fetch(base+path);assert.equal(r.status,200);assert.ok((await r.text()).length>100)}
+  const join=await (await fetch(base+'/api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'siege',botCount:6,difficulty:'hard'})})).json();
+  const list=await (await fetch(base+'/api/rooms')).json();assert.equal(list.rooms[0].code,join.code);
+  assert.equal(list.rooms[0].difficulty,'hard');assert.equal(list.rooms[0].botCount,6);assert.ok(!Object.hasOwn(list.rooms[0],'token'));
+ }finally{shutdown();server.closeAllConnections()}
+});
