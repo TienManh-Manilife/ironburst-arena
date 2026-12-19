@@ -31,7 +31,7 @@ test('server simulates movement, collision, shots, damage and respawn',()=>{
  g.input(a.token,{x:1,angle:0});g.step();assert.ok(t.x>260);
  t.x=260;t.y=220;target.x=450;target.y=220;
  g.input(a.token,{fire:true,angle:0});
- for(let i=0;i<100;i++){g.input(a.token,{fire:true,angle:0});g.step();}
+ for(let i=0;i<260&&!target.deaths;i++){g.input(a.token,{fire:true,angle:0});g.step();}
  assert.ok(target.deaths>=1);assert.ok(r.score.blue>=1);
  g.input(a.token,{});for(let i=0;i<100;i++)g.step();assert.equal(target.hp,target.maxHp);
  t.x=25;t.y=380;g.input(a.token,{x:-1});g.step();assert.ok(t.x>=25);
@@ -121,7 +121,7 @@ test('each class has two server-authoritative abilities and cooldowns',()=>{
   assert.equal(g.cast(r,t,1),true);assert.equal(g.cast(r,t,1),false);
   assert.equal(t.skillCd[1],TANKS[type].skills[1].cd);
   if(type==='striker'){assert.equal(r.bullets.length,3);assert.ok(t.boost>0)}
-  if(type==='bulwark'){assert.equal(t.shield,55);assert.equal(enemy.hp,enemy.maxHp-26)}
+  if(type==='bulwark'){assert.equal(t.shield,55);assert.equal(enemy.hp,enemy.maxHp-13)}
   if(type==='scout'){assert.equal(r.mines.length,1);assert.ok(t.x>265)}
   if(type==='warden'){assert.equal(r.bullets[0].kind,'frost')}
  }
@@ -136,34 +136,94 @@ test('Bastion absorbs damage and Repair Field heals damaged allies',()=>{
  Object.assign(ward,{x:100,y:100,hp:50});Object.assign(friend,{x:165,y:95,hp:60});
  h.cast(room,ward,0);assert.equal(ward.hp,77);assert.equal(friend.hp,87);
 });
-test('Siege protects core, destroys towers, wins by core destruction and resets structures',()=>{
+test('Siege protects core until a lane is breached, protects inner towers, wins by core destruction and resets',()=>{
  const g=new Game(),a=g.join({mode:'siege',botCount:0}),b=g.join({code:a.code});
  const {room:r,t}=g.session(a.token),enemyTeam=g.session(b.token).t.team;
  const core=r.structures.find(s=>s.team===enemyTeam&&s.kind==='core'),towers=r.structures.filter(s=>s.team===enemyTeam&&s.kind==='tower');
- g.damage(r,core,500,t);assert.equal(core.hp,420);
- for(const tower of towers)g.damage(r,tower,500,t);
- assert.ok(towers.every(s=>!s.hp));g.damage(r,core,500,t);
- assert.equal(core.hp,0);assert.equal(r.winner,t.team);assert.equal(r.phase,'finished');
- g.rematch(a.token);assert.ok(r.structures.every(s=>s.hp===s.maxHp));
+ assert.equal(towers.length,6);assert.equal(core.hp,3600);
+ g.damage(r,core,500,t);assert.equal(core.hp,3600);
+ const inner=towers.find(s=>s.lane==='mid'&&s.tier==='inner'),outer=towers.find(s=>s.lane==='mid'&&s.tier==='outer');
+ g.damage(r,inner,2000,t);assert.equal(inner.hp,1800);
+ g.damage(r,outer,2000,t);assert.equal(outer.hp,0);
+ g.damage(r,inner,2000,t);assert.equal(inner.hp,0);
+ g.damage(r,core,4000,t);assert.equal(core.hp,0);assert.equal(r.winner,t.team);assert.equal(r.phase,'finished');
+ assert.ok(towers.some(s=>s.hp>0));g.rematch(a.token);assert.ok(r.structures.every(s=>s.hp===s.maxHp));assert.equal(r.minions.length,30);
 });
 test('Siege turret fires at opposing tank in range',()=>{
  const g=new Game(),a=g.join({mode:'siege',botCount:0}),b=g.join({code:a.code}),r=g.session(a.token).room;
- const tower=r.structures.find(s=>s.id==='blue-north'),enemy=g.session(b.token).t;
- Object.assign(enemy,{x:tower.x+100,y:tower.y});g.updateStructures(r,1/30);
+ const tower=r.structures.find(s=>s.id==='blue-top-outer'),enemy=g.session(b.token).t;
+ Object.assign(enemy,{x:tower.x+100,y:tower.y});r.minions=[];g.updateStructures(r,1/30);
  assert.ok(r.bullets.some(b=>b.owner===tower.id&&b.kind==='tower'));
 });
-test('A* routes around an authored wall',()=>{
+test('A* routes around an authored wall on the larger map',()=>{
  const g=new Game(),s=g.join({mode:'solo',botCount:1}),r=g.session(s.token).room;
- const path=findPath(r,{x:250,y:380},{x:450,y:380},16);
- assert.ok(path.length>5);assert.ok(path.some(p=>p.y<240||p.y>520));assert.ok(Math.hypot(path.at(-1).x-450,path.at(-1).y-380)<50);
+ const path=findPath(r,{x:500,y:760},{x:900,y:760},16);
+ assert.ok(path.length>10);assert.ok(path.some(p=>p.y<505||p.y>1015));assert.ok(Math.hypot(path.at(-1).x-900,path.at(-1).y-760)<45);
 });
 test('LAN room discovery and all client modules are served by HTTP',async()=>{
  const {server,shutdown}=createServer();await new Promise(r=>server.listen(0,'0.0.0.0',r));
  const base='http://127.0.0.1:'+server.address().port;
  try{
-  for(const path of ['/','/app.js','/config.js','/render.js','/audio.js','/style.css']){const r=await fetch(base+path);assert.equal(r.status,200);assert.ok((await r.text()).length>100)}
+  for(const path of ['/','/app.js','/config.js','/camera.js','/render.js','/audio.js','/style.css']){const r=await fetch(base+path);assert.equal(r.status,200);assert.ok((await r.text()).length>100)}
   const join=await (await fetch(base+'/api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'siege',botCount:6,difficulty:'hard'})})).json();
   const list=await (await fetch(base+'/api/rooms')).json();assert.equal(list.rooms[0].code,join.code);
   assert.equal(list.rooms[0].difficulty,'hard');assert.equal(list.rooms[0].botCount,6);assert.ok(!Object.hasOwn(list.rooms[0],'token'));
  }finally{shutdown();server.closeAllConnections()}
+});
+
+import {ARENAS,DIFFICULTIES,LANES,WAVE_SIZE,WAVE_INTERVAL,JUNGLE_RESPAWN} from '../public/config.js';
+import {cameraFor,screenToWorld,worldToScreen} from '../public/camera.js';
+test('four bot difficulties include elite Chinese wizard and differentiated aim, skills',t=>{
+ const g=new Game(),a=g.join({mode:'solo',botCount:1,difficulty:'master'}),{room:r,t:human}=g.session(a.token),bot=[...r.tanks.values()].find(x=>x.bot);
+ assert.equal(r.difficulty,'master');assert.equal(Object.keys(DIFFICULTIES).length,4);
+ Object.assign(bot,{x:280,y:150,angle:0,type:'striker'});Object.assign(human,{x:620,y:150,vx:0,vy:0});
+ t.mock.method(Math,'random',()=>.6);
+ for(const difficulty of ['easy','normal','hard','master']){
+   r.difficulty=difficulty;bot.botThink=0;bot.skillThink=[0,0];bot.skillCd=[0,0];
+   const i=g.botInput(r,bot,1/30);assert.ok(Math.abs(i.angle)<1);
+   if(difficulty==='easy'){assert.ok(Math.abs(i.angle)>=.24);assert.equal(i.q,false);assert.equal(i.e,false)}
+   if(difficulty==='normal')assert.equal(i.q,false);
+   if(difficulty==='hard')assert.ok(Math.abs(i.angle)<.05);
+   if(difficulty==='master'){assert.ok(Math.abs(i.angle)<.01);assert.equal(i.q,true);assert.equal(i.e,true)}
+ }
+ assert.ok(DIFFICULTIES.easy.aimError>DIFFICULTIES.normal.aimError&&DIFFICULTIES.normal.aimError>DIFFICULTIES.hard.aimError&&DIFFICULTIES.hard.aimError>DIFFICULTIES.master.aimError);
+ assert.ok(DIFFICULTIES.normal.skillChance<DIFFICULTIES.hard.skillChance&&DIFFICULTIES.master.skillChance===1);
+});
+test('all four basic attacks and damaging skills are scaled by exactly one half',()=>{
+ assert.deepEqual(Object.values(TANKS).map(t=>t.damage),[11.5,15,8,9.5]);
+ for(const [type,expected]of [['striker',7.5],['warden',15.5]]){
+   const g=new Game(),a=g.join({mode:'pvp',type}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
+   Object.assign(t,{x:210,y:180,angle:0});g.cast(r,t,type==='striker'?0:1);
+   assert.ok(r.bullets.length>0);assert.ok(r.bullets.every(b=>b.damage===expected))
+ }
+ const g=new Game(),a=g.join({mode:'pvp',type:'scout'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+ Object.assign(t,{x:300,y:150,angle:0});Object.assign(enemy,{x:345,y:150});g.cast(r,t,1);r.mines[0].arm=0;g.step();
+ assert.equal(enemy.hp,enemy.maxHp-16);
+});
+test('map expansion, camera clamping and exact world/pointer conversion',()=>{
+ assert.equal(ARENAS.foundry.width,2400);assert.equal(ARENAS.foundry.height,1520);assert.equal(ARENAS.bastion.width,3200);assert.equal(ARENAS.bastion.height,2400);
+ const camera=cameraFor('bastion',{x:1600,y:1200});assert.deepEqual(screenToWorld(camera,600,380),{x:1600,y:1200});
+ assert.deepEqual(worldToScreen(camera,1800,1350),{x:800,y:530});
+ assert.equal(cameraFor('bastion',{x:3190,y:2390}).x,2000);assert.equal(cameraFor('bastion',{x:3190,y:2390}).y,1640);
+ const p=cameraFor('bastion',null,true);assert.ok(p.scale<1);const back=screenToWorld(p,...Object.values(worldToScreen(p,200,300)));assert.ok(Math.abs(back.x-200)<1e-9&&Math.abs(back.y-300)<1e-9);
+});
+test('Siege spawns exactly five minions per team and lane, moves and respawns waves',()=>{
+ const g=new Game(),s=g.join({mode:'siege',botCount:1}),r=g.session(s.token).room;
+ assert.equal(r.minions.length,30);assert.equal(r.wave,1);
+ for(const team of ['blue','red'])for(const lane of Object.keys(LANES))assert.equal(r.minions.filter(m=>m.team===team&&m.lane===lane).length,WAVE_SIZE);
+ const m=r.minions[0],x=m.x,y=m.y;g.updateUnits(r,1/30);assert.ok(Math.hypot(m.x-x,m.y-y)>0);
+ r.waveTimer=.01;g.updateUnits(r,1/30);assert.equal(r.wave,2);assert.equal(r.minions.length,60);assert.equal(r.waveTimer,WAVE_INTERVAL);
+ const snap=g.snapshot(r);assert.equal(snap.world.width,3200);assert.equal(snap.minions.length,60);assert.ok(!('path' in snap.minions[0]));
+});
+test('neutral camps can be attacked and respawn without awarding tank elimination',()=>{
+ const g=new Game(),s=g.join({mode:'siege',botCount:1}),{room:r,t}=g.session(s.token);
+ const n=r.neutrals[0];assert.equal(r.neutrals.length,8);
+ g.damage(r,n,n.maxHp,t);assert.equal(n.hp,0);assert.equal(n.respawn,JUNGLE_RESPAWN);assert.equal(r.score.blue,0);
+ n.respawn=.01;g.updateUnits(r,1/30);assert.equal(n.hp,n.maxHp);
+});
+test('Siege towers target enemy minions before tanks in range',()=>{
+ const g=new Game(),a=g.join({mode:'siege',botCount:0}),b=g.join({code:a.code}),r=g.session(a.token).room;
+ const tower=r.structures.find(s=>s.id==='blue-top-outer'),enemy=g.session(b.token).t;
+ Object.assign(enemy,{x:tower.x+100,y:tower.y});const m=r.minions.find(m=>m.team==='red');Object.assign(m,{x:tower.x,y:tower.y+130});r.minions=[m];g.updateStructures(r,1/30);
+ const shot=r.bullets.find(b=>b.owner===tower.id);assert.ok(shot);assert.ok(shot.vy>500);assert.ok(Math.abs(shot.vx)<1);
 });

@@ -1,7 +1,6 @@
-import {WIDTH as W,HEIGHT as H,ARENAS,TANKS,structuresFor} from './config.js';
+import {WIDTH as W,HEIGHT as H,ARENAS,TANKS,structuresFor,JUNGLE_CAMPS,coreProtected} from './config.js';
+import {cameraFor,interpolateTank} from './camera.js';
 const TEAM={blue:'#5ce0f4',red:'#ff777a'};
-const mix=(a,b,t)=>a+(b-a)*t;
-const lerpAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 const rnd=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
 const round=(c,x,y,w,h,r=5)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
 const circle=(c,x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
@@ -30,25 +29,41 @@ function wall(c,w,index){
  c.save();c.beginPath();c.roundRect(x+12,y+h-10,Math.min(ww-24,56),6,1);c.clip();c.fillStyle='#ccaa62';c.fillRect(x+12,y+h-10,ww,6);for(let i=0;i<ww;i+=10){c.strokeStyle='#233242';c.lineWidth=4;c.beginPath();c.moveTo(x+i,y+h-12);c.lineTo(x+i+10,y+h);c.stroke()}c.restore();
 }
 function background(arena){
- const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const c=canvas.getContext('2d'),siege=arena==='bastion';
- c.fillStyle=siege?'#303d3d':'#283d40';c.fillRect(0,0,W,H);
- for(let y=0;y<H;y+=40)for(let x=0;x<W;x+=40){
-  const r=rnd(x,y);c.fillStyle=siege?(r>.75?'#354444':r<.2?'#2b393b':'#303e40'):(r>.75?'#30484a':r<.2?'#263b40':'#2a4144');c.fillRect(x,y,40,40);
-  c.strokeStyle='#0c202544';c.lineWidth=1;c.strokeRect(x+.5,y+.5,40,40);
-  for(let j=0;j<3;j++){c.fillStyle=rnd(x+j,y+j)>.5?'#91a6a518':'#071d2829';circle(c,x+5+rnd(j+x,y)*30,y+5+rnd(x,j+y)*30,1+rnd(x+j,y)*2)}
+ const map=ARENAS[arena],w=map.width,h=map.height,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const c=canvas.getContext('2d'),siege=arena==='bastion';
+ c.fillStyle=siege?'#263b35':'#283d40';c.fillRect(0,0,w,h);
+ for(let y=0;y<h;y+=48)for(let x=0;x<w;x+=48){
+  const r=rnd(x,y);c.fillStyle=siege?(r>.75?'#354b3d':r<.2?'#23372e':'#2e4237'):(r>.75?'#30484a':r<.2?'#263b40':'#2a4144');c.fillRect(x,y,48,48);
+  c.strokeStyle='#0c202526';c.lineWidth=1;c.strokeRect(x+.5,y+.5,48,48);
+  for(let j=0;j<3;j++){c.fillStyle=rnd(x+j,y+j)>.5?'#91a6a518':'#071d2829';circle(c,x+5+rnd(j+x,y)*38,y+5+rnd(x,j+y)*38,1+rnd(x+j,y)*2)}
  }
- // Distinct lanes are visual only; collision uses the shared map rectangles.
- c.fillStyle=siege?'#555853':'#3c5050';c.fillRect(0,221,W,96);c.fillRect(0,443,W,96);c.fillRect(530,0,140,H);
- for(const y of [221,317,443,539]){line(c,18,y,W-18,y,'#b6b49b46',2)}
- c.setLineDash([22,18]);for(const y of [269,491])line(c,30,y,W-30,y,'#c6c1a054',2);c.setLineDash([]);
- c.fillStyle='#192d32';c.fillRect(0,0,W,18);c.fillRect(0,H-18,W,18);c.fillRect(0,0,18,H);c.fillRect(W-18,0,18,H);
- c.strokeStyle='#8ba2a269';c.lineWidth=1.5;c.strokeRect(19,19,W-38,H-38);
- for(let x=30;x<W-30;x+=60){line(c,x,8,x+20,8,'#a2bac166',2);line(c,x,H-8,x+20,H-8,'#a2bac166',2)}
- station(c,75,380,38,TEAM.blue);station(c,1125,380,38,TEAM.red);
- if(siege){station(c,112,380,55,TEAM.blue);station(c,1088,380,55,TEAM.red)}
- else{strokeCircle(c,600,380,132,'#85979755',2);strokeCircle(c,600,380,104,'#85979744',2);c.setLineDash([9,10]);strokeCircle(c,600,380,145,'#a7b4a433',2);c.setLineDash([])}
- for(const [i,w]of ARENAS[arena].walls.entries())wall(c,w,i);
- const vignette=c.createRadialGradient(W/2,H/2,250,W/2,H/2,740);vignette.addColorStop(0,'#05121b00');vignette.addColorStop(1,'#06101c65');c.fillStyle=vignette;c.fillRect(0,0,W,H);
+ if(siege){
+  // Original three-lane battlefield: stone roads, a diagonal river and jungle camps.
+  c.lineJoin='round';c.lineCap='round';
+  const road=(points,width,color)=>{c.strokeStyle=color;c.lineWidth=width;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()};
+  road([[360,0],[900,450],[1600,1200],[2300,1950],[2840,2400]],230,'#24474b');
+  road([[360,0],[900,450],[1600,1200],[2300,1950],[2840,2400]],178,'#365e60');
+  for(const points of Object.values(map.lanes)){road(points,178,'#536458');road(points,158,'#687368');road(points,142,'#777b68');c.setLineDash([16,26]);road(points,2,'#c5c3a067');c.setLineDash([])}
+  for(const [i,[x,y]]of JUNGLE_CAMPS.entries()){
+   c.fillStyle='#1d3027';circle(c,x,y,54);strokeCircle(c,x,y,53,'#8b8c5288',3);
+   for(let j=0;j<10;j++){const a=j*Math.PI/5;const px=x+Math.cos(a)*55,py=y+Math.sin(a)*55;c.fillStyle='#456146';circle(c,px,py,7+rnd(i,j)*7)}
+  }
+  // Repeated foliage only in the jungle, alongside existing barriers, not across roads.
+  for(const [i,b]of map.walls.entries()){
+   wall(c,b,i);
+   for(let x=b.x+20;x<b.x+b.w-10;x+=44){for(let y=b.y+22;y<b.y+b.h-10;y+=45){
+     const r=14+rnd(x,y)*8;c.fillStyle='#122d24aa';circle(c,x+5,y+7,r+4);c.fillStyle='#395b3b';circle(c,x,y,r);c.fillStyle='#52744c';circle(c,x-4,y-5,r*.7);c.fillStyle='#648755';circle(c,x-6,y-7,r*.35)
+   }}
+  }
+ }else{
+   c.fillStyle='#425552';c.fillRect(0,h*.31,w,h*.14);c.fillRect(0,h*.57,w,h*.14);c.fillRect(w*.445,0,w*.11,h);
+   c.setLineDash([30,24]);for(const y of [h*.38,h*.64])line(c,30,y,w-30,y,'#c6c1a054',2);c.setLineDash([]);
+   strokeCircle(c,w/2,h/2,230,'#85979755',3);strokeCircle(c,w/2,h/2,170,'#85979744',2);
+   for(const [i,b]of map.walls.entries())wall(c,b,i)
+ }
+ c.fillStyle='#192d32';c.fillRect(0,0,w,18);c.fillRect(0,h-18,w,18);c.fillRect(0,0,18,h);c.fillRect(w-18,0,18,h);
+ c.strokeStyle='#8ba2a269';c.lineWidth=2;c.strokeRect(19,19,w-38,h-38);
+ for(const [team,[x,y]]of Object.entries(map.bases)){c.fillStyle=team==='blue'?'#406c7870':'#794b4b70';circle(c,x,y,siege?155:85);station(c,x,y,siege?105:50,TEAM[team])}
  return canvas;
 }
 export function drawTank(c,t,own=false,portrait=false){
@@ -95,25 +110,59 @@ function structure(c,s,shielded){
  c.save();c.translate(s.x,s.y);c.fillStyle='#06121ac0';circle(c,4,7,r+8);station(c,0,0,r+3,col);
  c.fillStyle='#384d5b';circle(c,0,0,r);strokeCircle(c,0,0,r,'#adbdc6',2);
  if(s.kind==='core'){c.fillStyle='#172a36';circle(c,0,0,r*.8);for(let i=0;i<6;i++){c.save();c.rotate(i*Math.PI/3);c.fillStyle=col;round(c,r*.4,-4,r*.4,8,2);c.restore()}c.shadowColor=col;c.shadowBlur=16;c.fillStyle=col;circle(c,0,0,r*.37);c.shadowBlur=0;if(shielded)strokeCircle(c,0,0,r+9,col+'b0',3)}
- else{c.fillStyle='#192b3a';round(c,-r*.45,-r*.45,r*.9,r*.9,3);c.fillStyle=col;circle(c,0,0,r*.27);for(let i=0;i<4;i++){c.save();c.rotate(i*Math.PI/2);line(c,6,0,r-3,0,'#a6bac3',5);c.restore()}}
+ else{c.fillStyle='#192b3a';round(c,-r*.45,-r*.45,r*.9,r*.9,3);c.fillStyle=col;circle(c,0,0,r*.27);for(let i=0;i<4;i++){c.save();c.rotate(i*Math.PI/2);line(c,6,0,r-3,0,'#a6bac3',5);c.restore()}if(shielded)strokeCircle(c,0,0,r+9,col+'b0',3)}
  c.fillStyle='#071521';round(c,-r, -r-14,2*r,5,2);c.fillStyle=col;round(c,-r,-r-14,2*r*s.hp/s.maxHp,5,2);
  c.restore();
 }
+function unit(c,m){
+ if(m.hp<=0)return;
+ const neutral=m.kind==='neutral',col=neutral?'#eac66e':TEAM[m.team],r=m.radius;
+ c.save();c.translate(m.x,m.y);c.fillStyle='#07181699';circle(c,3,5,r+4);c.rotate(m.angle||0);
+ if(neutral){poly(c,[[-r,0],[-r*.6,-r*.8],[r*.5,-r],[r,0],[r*.5,r],[-r*.6,r*.8]],'#7c613b','#d6b169');c.fillStyle='#f5d37a';circle(c,r*.35,0,5);c.fillStyle='#352e29';circle(c,-r*.3,0,r*.45)}
+ else{c.fillStyle='#172830';round(c,-r,-r,r*2,r*2,3);c.fillStyle=m.type==='heavy'?'#65747b':'#849297';round(c,-r+2,-r+3,r*2-4,r*2-6,2);c.fillStyle=col;circle(c,0,0,r*.57);c.fillStyle='#cad8da';round(c,1,-3,r+5,6,2)}
+ c.restore();c.fillStyle='#0c1720';round(c,m.x-r,m.y-r-9,r*2,4,2);c.fillStyle=col;round(c,m.x-r,m.y-r-9,r*2*m.hp/m.maxHp,4,2)
+}
 const cached=new Map();
+function minimap(c,arena,state,camera,ownId){
+ const map=ARENAS[arena],scale=Math.min(208/map.width,132/map.height),mw=map.width*scale,mh=map.height*scale,x=W-mw-18,y=H-mh-16;
+ c.fillStyle='#08131de8';round(c,x-7,y-7,mw+14,mh+14,6);c.strokeStyle='#8da7a8';c.lineWidth=1;c.strokeRect(x-7,y-7,mw+14,mh+14);
+ c.drawImage(cached.get(arena),x,y,mw,mh);
+ const dot=(o,r,col)=>{c.fillStyle=col;circle(c,x+o.x*scale,y+o.y*scale,r)};
+ for(const o of state.structures)if(o.hp>0)dot(o,o.kind==='core'?4:2.8,TEAM[o.team]);
+ for(const o of state.neutrals||[])if(o.hp>0)dot(o,2,'#e5bd70');
+ for(const o of state.minions||[])if(o.hp>0)dot(o,1.25,TEAM[o.team]);
+ for(const o of state.tanks)if(o.hp>0)dot(o,o.id===ownId?4:2.5,o.id===ownId?'#e7ff89':TEAM[o.team]);
+ c.strokeStyle='#ffffffb0';c.lineWidth=1.4;c.strokeRect(x+camera.x*scale,y+camera.y*scale,camera.width*scale,camera.height*scale);
+}
 export function renderFrame(c,state,previous,alpha,ownId,arena='foundry',type='striker'){
- if(!cached.has(arena))cached.set(arena,background(arena));c.drawImage(cached.get(arena),0,0);
- const structures=state?.structures||structuresFor(arena==='bastion'?'siege':'pvp');for(const s of structures)structure(c,s,s.kind==='core'&&structures.some(o=>o.team===s.team&&o.kind==='tower'&&o.hp>0));
- const tanks=state?.tanks||[{x:190,y:380,team:'blue',type,name:TANKS[type].name,hp:100,maxHp:100,radius:TANKS[type].radius,angle:-.35,body:-.35},{x:1010,y:380,team:'red',type:'bulwark',name:'Bulwark',hp:100,maxHp:100,radius:23,angle:2.9,body:2.9},{x:265,y:500,team:'blue',type:'warden',name:'Warden',hp:100,maxHp:100,radius:19,angle:-.5,body:-.5},{x:935,y:250,team:'red',type:'scout',name:'Scout',hp:100,maxHp:100,radius:16,angle:2.5,body:2.5}];
- for(const m of state?.mines||[]){c.fillStyle=m.team==='blue'?'#4bcbd4':'#f88b74';circle(c,m.x,m.y,8);strokeCircle(c,m.x,m.y,12,m.arm>0?'#fff5':'#ffcc80',2)}
- for(const t of [...tanks].sort((a,b)=>a.y-b.y)){const old=previous?.tanks.find(p=>p.id===t.id),can=old&&old.hp>0&&t.hp>0&&Math.hypot(t.x-old.x,t.y-old.y)<100;drawTank(c,can?{...t,x:mix(old.x,t.x,alpha),y:mix(old.y,t.y,alpha),angle:lerpAngle(old.angle,t.angle,alpha),body:lerpAngle(old.body,t.body,alpha)}:t,t.id===ownId)}
- for(const b of state?.bullets||[]){const col=b.kind==='frost'?'#97dbff':b.kind==='plasma'?'#ffdfa0':TEAM[b.team];const n=Math.hypot(b.vx,b.vy)||1;c.shadowColor=col;c.shadowBlur=14;line(c,b.x-b.vx/n*18,b.y-b.vy/n*18,b.x,b.y,col,3);c.fillStyle='#f2fff6';circle(c,b.x,b.y,b.radius||3);c.shadowBlur=0}
+ const map=ARENAS[arena];
+ if(!cached.has(arena))cached.set(arena,background(arena));
+ const player=state?.tanks.find(t=>t.id===ownId),oldPlayer=previous?.tanks.find(t=>t.id===ownId);
+ const camera=cameraFor(arena,player&&interpolateTank(player,oldPlayer,alpha),!state);
+ c.fillStyle='#0a151c';c.fillRect(0,0,W,H);c.save();
+ c.translate(camera.offsetX,camera.offsetY);c.scale(camera.scale,camera.scale);c.translate(-camera.x,-camera.y);
+ // Use a source crop in-game to avoid painting the full large world every frame.
+ if(state)c.drawImage(cached.get(arena),camera.x,camera.y,camera.width,camera.height,camera.x,camera.y,camera.width,camera.height);
+ else c.drawImage(cached.get(arena),0,0);
+ const inView=(o,pad=110)=>!state||o.x>=camera.x-pad&&o.x<=camera.x+camera.width+pad&&o.y>=camera.y-pad&&o.y<=camera.y+camera.height+pad;
+ const structures=state?.structures||structuresFor(arena==='bastion'?'siege':'pvp');
+ for(const s of structures)if(inView(s))structure(c,s,(s.kind==='core'&&coreProtected(structures,s.team))||(s.tier==='inner'&&structures.some(o=>o.team===s.team&&o.lane===s.lane&&o.tier==='outer'&&o.hp>0)));
+ const previewTank=(team,offset,type)=>({x:map.bases[team][0]+offset,y:map.bases[team][1],team,type,name:TANKS[type].name,hp:100,maxHp:100,radius:TANKS[type].radius,angle:team==='blue'?-.35:2.9,body:team==='blue'?-.35:2.9});
+ const tanks=state?.tanks||[previewTank('blue',180,type),previewTank('red',-180,'bulwark')];
+ for(const m of state?.mines||[])if(inView(m)){c.fillStyle=m.team==='blue'?'#4bcbd4':'#f88b74';circle(c,m.x,m.y,8);strokeCircle(c,m.x,m.y,12,m.arm>0?'#fff5':'#ffcc80',2)}
+ for(const m of [...(state?.minions||[]),...(state?.neutrals||[])])if(inView(m))unit(c,m);
+ const oldTanks=new Map((previous?.tanks||[]).map(t=>[t.id,t]));
+ for(const t of [...tanks].sort((a,b)=>a.y-b.y))if(inView(t))drawTank(c,interpolateTank(t,oldTanks.get(t.id),alpha),t.id===ownId);
+ for(const b of state?.bullets||[])if(inView(b)){const col=b.kind==='frost'?'#97dbff':b.kind==='plasma'?'#ffdfa0':TEAM[b.team]||'#eac66e';const n=Math.hypot(b.vx,b.vy)||1;c.shadowColor=col;c.shadowBlur=12;line(c,b.x-b.vx/n*18,b.y-b.vy/n*18,b.x,b.y,col,b.kind==='minion'?2:3);c.fillStyle='#f2fff6';circle(c,b.x,b.y,b.radius||3);c.shadowBlur=0}
  for(const e of state?.effects||[]){
+  if(!inView(e,180))continue;
   const p=1-e.life/e.total,col=TEAM[e.team]||'#ffe19f';c.save();c.globalAlpha=Math.max(0,1-p);
   if(e.kind==='shot'){c.fillStyle='#fff6bf';circle(c,e.x,e.y,3+3*(1-p));c.shadowColor=col;c.shadowBlur=10;circle(c,e.x,e.y,3)}
   else if(e.kind==='explosion'){const size=(e.size||1)*(12+p*46);c.fillStyle='#ffb466';circle(c,e.x,e.y,size*.45);strokeCircle(c,e.x,e.y,size,'#ffd298',4);for(let i=0;i<12;i++){const a=i*Math.PI/6;line(c,e.x+Math.cos(a)*size*.38,e.y+Math.sin(a)*size*.38,e.x+Math.cos(a)*size,e.y+Math.sin(a)*size,'#ffda85',2)}}
   else if(e.kind==='shock'||e.kind==='heal'){strokeCircle(c,e.x,e.y,5+p*(e.size||80),e.kind==='heal'?'#b9ff9a':'#ffbc7b',4);strokeCircle(c,e.x,e.y,4+p*(e.size||80)*.7,col,2)}
-  else if(e.kind==='hit'){c.fillStyle='#fff0de';c.font='bold 15px system-ui';c.textAlign='center';if(e.damage>0)c.fillText('-'+Math.round(e.damage),e.x,e.y-22-p*18)}
+  else if(e.kind==='hit'){c.fillStyle='#fff0de';c.font='bold 15px system-ui';c.textAlign='center';if(e.damage>0)c.fillText('-'+Number(e.damage.toFixed(1)),e.x,e.y-22-p*18)}
   else strokeCircle(c,e.x,e.y,5+p*27,e.kind==='shield'?'#8bdefb':col,3);
   c.restore();
  }
+ c.restore();if(state)minimap(c,arena,state,camera,ownId);return camera;
 }

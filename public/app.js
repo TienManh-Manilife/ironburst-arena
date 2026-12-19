@@ -1,10 +1,12 @@
 import {WIDTH as W,HEIGHT as H,MODES,TANKS,DIFFICULTIES,ARENAS,arenaFor} from './config.js';
 import {renderFrame,portrait} from './render.js';
+import {cameraFor,screenToWorld,interpolateTank} from './camera.js';
 import {enableAudio,toggleMute,uiSound,playEffects,roundSound} from './audio.js';
 const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
 const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node};
 let mode='solo',tankClass='striker',difficulty='normal',session=null,stream=null,state=null,previous=null,lastSnapshot=0,pending=false,joining=false,activeTab='mode',rooms=[],page=0,lastRoster='',lastRound='',queued={q:false,e:false};
 const pointer={x:900,y:380,fire:false},keys=new Set();
+let camera=cameraFor(arenaFor(mode),null,true);
 const icons={solo:'◎',pve:'◆',pvp:'✦',siege:'⬢'};
 const notice=text=>$(session?'liveNotice':'notice').textContent=text;
 const setOnline=(on,label)=>{$('signal').className=on?'online':'offline';$('serverStatus').lastChild.textContent=' '+label};
@@ -81,14 +83,14 @@ window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener(
 canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)*W/r.width;pointer.y=(e.clientY-r.top)*H/r.height});
 canvas.addEventListener('pointerdown',e=>{if(e.button===0){enableAudio();pointer.fire=true;const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)*W/r.width;pointer.y=(e.clientY-r.top)*H/r.height}});window.addEventListener('pointerup',()=>pointer.fire=false);canvas.addEventListener('pointercancel',()=>pointer.fire=false);
 const me=()=>state?.tanks.find(t=>t.id===session?.id),pressed=(...names)=>names.some(k=>keys.has(k));
-setInterval(async()=>{if(!session||pending)return;const s=session,t=me();if(!t)return;pending=true;const abilities=queued;queued={q:false,e:false};try{
- await api('/api/input',{x:Number(pressed('KeyD','ArrowRight'))-Number(pressed('KeyA','ArrowLeft')),y:Number(pressed('KeyS','ArrowDown'))-Number(pressed('KeyW','ArrowUp')),angle:Math.atan2(pointer.y-t.y,pointer.x-t.x),fire:pointer.fire||pressed('Space'),dash:pressed('ShiftLeft','ShiftRight'),...abilities},s.token);
+setInterval(async()=>{if(!session||pending)return;const s=session,t=me();if(!t)return;pending=true;const abilities=queued,aim=screenToWorld(camera,pointer.x,pointer.y),visual=interpolateTank(t,previous?.tanks.find(p=>p.id===t.id),Math.min(1,Math.max(0,(performance.now()-lastSnapshot)/66.7)));queued={q:false,e:false};try{
+ await api('/api/input',{x:Number(pressed('KeyD','ArrowRight'))-Number(pressed('KeyA','ArrowLeft')),y:Number(pressed('KeyS','ArrowDown'))-Number(pressed('KeyW','ArrowUp')),angle:Math.atan2(aim.y-visual.y,aim.x-visual.x),fire:pointer.fire||pressed('Space'),dash:pressed('ShiftLeft','ShiftRight'),...abilities},s.token);
  }catch(e){if(session===s){if(e.status===401){clearSession();notice('Phiên chơi đã hết hạn. Vui lòng vào lại.')}else notice(e.message)}}finally{pending=false}},50);
 window.addEventListener('pagehide',()=>{if(session)fetch('/api/leave',{method:'POST',headers:{Authorization:'Bearer '+session.token,'Content-Type':'application/json'},body:'{}',keepalive:true}).catch(()=>{})});
 function updateSkill(node,cd){node.classList.toggle('cooldown',cd>0);node.lastElementChild.textContent=cd>0?cd.toFixed(1)+'s':'READY';node.disabled=cd>0}
 function updateLive(t){
  const time=Math.max(0,Math.ceil(state.remaining));$('time').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+String(time%60).padStart(2,'0');$('objective').textContent=state.mode==='siege'?'PHÁ CĂN CỨ':state.rules.blue===state.rules.red?'MỤC TIÊU '+state.rules.blue:'MỤC TIÊU '+state.rules.blue+'/'+state.rules.red;
- $('blueScore').textContent=state.score.blue;$('redScore').textContent=state.score.red;$('pilotName').textContent=t.name;$('hpText').textContent=t.hp+' / '+t.maxHp+' HP';$('hpFill').style.width=t.hp/t.maxHp*100+'%';$('shieldText').textContent=Math.round(t.shield)+' khiên';$('liveBots').textContent=state.botCount+' · '+DIFFICULTIES[state.difficulty].name;$('liveKD').textContent=t.kills+' / '+t.deaths;
+ $('blueScore').textContent=state.score.blue;$('redScore').textContent=state.score.red;$('pilotName').textContent=t.name;$('hpText').textContent=Number(t.hp.toFixed(1))+' / '+t.maxHp+' HP';$('hpFill').style.width=t.hp/t.maxHp*100+'%';$('shieldText').textContent=Math.round(t.shield)+' khiên';$('liveBots').textContent=state.botCount+' · '+DIFFICULTIES[state.difficulty].name;$('liveKD').textContent=t.kills+' / '+t.deaths;
  updateSkill($('skill0'),t.skillCd[0]);updateSkill($('skill1'),t.skillCd[1]);updateSkill($('skillDash'),t.dashCd);
  $('death').hidden=t.hp>0||state.phase!=='playing';$('countdown').textContent=Math.ceil(t.respawn)+'s';
  $('roundOverlay').hidden=state.phase==='playing';
@@ -96,11 +98,15 @@ function updateLive(t){
  else if(state.phase==='finished'){$('roundKicker').textContent='ROUND '+state.round;$('roundTitle').textContent=state.winner==='draw'?'Hòa':state.winner===t.team?'Chiến thắng!':'Thất bại';$('roundDetail').textContent='BLUE '+state.score.blue+' — '+state.score.red+' RED'+(state.ownerId===t.id?'':' · Chờ chủ phòng');$('rematch').hidden=state.ownerId!==t.id}
  const roster=state.tanks.filter(x=>!x.bot).map(x=>[x.id,x.name,x.team,x.kills,x.deaths]);const signature=JSON.stringify(roster);
  if(signature!==lastRoster){lastRoster=signature;$('roster').replaceChildren(...roster.map(([id,name,team,k,d])=>{const row=el('div','player '+team);row.append(el('span','',name+(id===t.id?' ★':'')),el('b','',k+'/'+d));return row}))}
- if(state.mode==='siege'){$('structures').replaceChildren(...['core','north','south'].map(key=>{const row=el('div','structure-row');for(const team of ['blue','red']){const s=state.structures.find(x=>x.id===team+'-'+key),cell=el('span',team);cell.append(el('span','',key==='core'?'Core':'Tower '+(key==='north'?'N':'S')),el('b','',String(s.hp)));row.append(cell)}return row}))}
+ if(state.mode==='siege'){
+   const rows=[['core','Căn cứ'],['top','Đường trên'],['mid','Đường giữa'],['bot','Đường dưới']];
+   $('structures').replaceChildren(...rows.map(([key,label])=>{const row=el('div','structure-row');for(const team of ['blue','red']){const units=state.structures.filter(s=>s.team===team&&(key==='core'?s.kind==='core':s.lane===key));const cell=el('span',team);cell.append(el('span','',label),el('b','',key==='core'?String(Math.ceil(units[0]?.hp||0)):units.filter(s=>s.hp>0).length+'/2'));row.append(cell)}return row}),el('small','notice','Đợt lính '+state.wave+' · đợt tiếp theo '+Math.max(0,Math.ceil(state.waveTimer))+'s'));
+ }
+
 }
 let lastHud=0;
 function frame(now){
- renderFrame(ctx,state,previous,Math.min(1,Math.max(0,(now-lastSnapshot)/66.7)),session?.id,state?.arena||arenaFor(mode),tankClass);
+ camera=renderFrame(ctx,state,previous,Math.min(1,Math.max(0,(now-lastSnapshot)/66.7)),session?.id,state?.arena||arenaFor(mode),tankClass);
  const t=me();if(t&&now-lastHud>80){updateLive(t);lastHud=now}requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

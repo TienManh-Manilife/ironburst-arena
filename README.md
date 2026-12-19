@@ -1,4 +1,4 @@
-# Ironburst Arena — v0.3.0
+# Ironburst Arena — v0.4.0
 
 Original browser-based 2D tactical tank game for private local/LAN play. Original procedural artwork, tank designs, skill names, maps and synthesized arcade audio; no third-party game assets or runtime network assets.
 
@@ -28,23 +28,41 @@ Stop with `docker compose down`. View logs: `docker compose logs -f game`.
 | Solo | One human against bots; timed eliminations | 1–10 (default 3) |
 | Co-op PvE | Friends on the same team against bots; timed eliminations | 1–10 (default 5) |
 | Team Deathmatch | Two teams of humans and/or bots; reach the elimination target, or win on time | 0–10 (default 0) |
-| Siege | Two teams; destroy both enemy towers to expose the enemy core, then destroy the core to win. At time limit, remaining building HP decides; eliminations break a tie | 0–10 (default 4) |
+| Siege | Two teams; break an enemy lane (outer then inner tower) to expose the core, then destroy it to win. 20-minute cap; remaining building HP decides, eliminations break a tie | 0–10 (default 4) |
 
-Bots are configured by the host at room creation: Easy uses slower reactions and less accurate aim, Normal uses more accurate aim and tank skills, and Hard adds faster reactions, leading moving targets, and more aggressive dodging/dashing. Bots route around terrain with A* and target opposing structures in Siege. Bot count is total, not per team; in team modes the server distributes units between teams. Team modes without bots require at least one human on each side.
+Bots are configured by the host at room creation. Four difficulty tiers now use the same server-authoritative rules and class cooldowns:
+
+| Tier | Behavior |
+|---|---|
+| Easy | Very slow reaction, significant aim error, intermittent firing; no skills |
+| Normal | Moderate accuracy, slower reaction, infrequent skill attempts |
+| Hard | Normal combat accuracy, partial movement prediction, occasional skills and strafing |
+| Pháp sư Trung Hoa | Very quick reaction, predictive aim, immediate tactical use of available skills, vulnerable-target selection, projectile evasion, retreat at low HP, and avoids unsupported turret dives |
+
+All bots route around terrain with A* and target opposing objectives in Siege. Bot count is total, not per team. Team modes without bots require at least one human on each side.
+
+## World and Siege map
+
+- Foundry Outpost: 2400 × 1520 (4× previous area); Ember Frontiers: 3200 × 2400 (8.42× previous area).
+- The game keeps a 1200 × 760 logical camera with smooth interpolated player tracking and world-coordinate aiming. Minimap shows whole world, tanks, minions, structures, neutral camps and the camera rectangle.
+- Ember Frontiers is an original three-lane map with mirrored corner bases, central river, jungle barriers and eight neutral camps. Neutral mobs have 120 HP, return fire, and respawn after 35 seconds. They do not award tank elimination score.
+- Every 24 seconds, each team spawns five lane minions (four light and one heavy) on each of three lanes: 30 total per wave. Minions advance toward the enemy base, stop to fight, and target opposing towers, tanks and troops. Towers prioritize enemy minions.
+- Each team has six towers: two per lane. Outer towers have 1400 HP, inner towers 1800 HP, and the core 3600 HP. Destroy the outer before the inner on a lane; clearing either one of the three lanes unlocks the enemy core. Tower shots and non-tank NPC damage are not subject to the tank damage reduction.
+- All tank basic and damaging skill attacks now deal half their v0.3 damage. HP, healing, shield and skill cooldowns are unchanged, pending playtesting.
 
 ## Tanks and abilities
 
 | Tank | Role | HP | Speed | Basic damage | Q ability | E ability |
 |---|---|---:|---:|---:|---|---|
-| Striker | Assault | 110 | 205 | 23 | Arc Salvo (7s) | Overdrive (12s) |
-| Bulwark | Defense | 158 | 150 | 30 | Bastion (11s) | Shock Ring (10s) |
-| Scout | Flanker | 79 | 260 | 16 | Phase Lunge (7s) | Trip Mine (11s) |
-| Warden | Support | 96 | 190 | 19 | Repair Field (12s) | Frost Lance (9s) |
+| Striker | Assault | 110 | 205 | 11.5 | Arc Salvo (7s) | Overdrive (12s) |
+| Bulwark | Defense | 158 | 150 | 15 | Bastion (11s) | Shock Ring (10s) |
+| Scout | Flanker | 79 | 260 | 8 | Phase Lunge (7s) | Trip Mine (11s) |
+| Warden | Support | 96 | 190 | 9.5 | Repair Field (12s) | Frost Lance (9s) |
 
 Each class has different armor, speed, firing cadence, collision radius and skill cooldowns. Values are provisional and require playtesting; they are not claimed to be perfectly balanced.
 
 - WASD / arrows: move; mouse: aim; left click / Space: fire; **Q/E**: class abilities; **Shift**: dash in movement direction.
-- The HUD shows health, shields, cooldowns, room code, scores, time, roster and Siege structure HP. Select a mode, tank and bot configuration in the sidebar. Full-screen and mute are in the top bar. Audio starts after a user gesture in accordance with browser autoplay rules.
+- The HUD shows health, shields, cooldowns, room code, scores, time, roster, Siege lane tower count, core HP and wave timer. Select a mode, tank and bot configuration in the sidebar. Full-screen and mute are in the top bar. Audio starts after a user gesture in accordance with browser autoplay rules.
 - Uses a fixed viewport with no page scrolling; the canvas preserves its aspect ratio. Desktop keyboard and mouse are the intended controls.
 
 ## Development without Docker
@@ -64,9 +82,10 @@ Open http://localhost:8080. The process listens on 0.0.0.0 by default; restrict 
 public/index.html, style.css   Fixed-screen lobby, game HUD and controls
 public/config.js              Shared original tanks, abilities, arenas and rules
 public/app.js                 Input, room discovery and SSE client
+public/camera.js              World/screen transform, clamping and interpolation
 public/render.js              Original Canvas tank, terrain and combat effects
 public/audio.js               Original Web Audio sound effects and soundtrack
-server/game.js                Authoritative simulation, A* bots, skills, structures and rooms
+server/game.js                Authoritative simulation, A* bots, skills, waves, neutral camps, structures and rooms
 server/index.js               HTTP, SSE snapshots, room discovery and JSON input endpoints
 tests/                        Node built-in game and HTTP integration tests
 Dockerfile, compose.yaml      Non-root container with health check and LAN port
@@ -77,7 +96,7 @@ Server runs at 30 simulation ticks per second, sends snapshots at 15 Hz using Se
 
 ## Current limitations
 
-- Prototype: no persistent accounts, authentication, reconnectable identity, matchmaking, progression, boss raids, AI team strategy or mobile touch movement. Room state is in memory and lost on server restart.
+- Prototype: no persistent accounts, authentication, reconnectable identity, matchmaking, progression, boss raids, advanced AI team coordination or mobile touch movement. Room state is in memory and lost on server restart.
 - No public-hosting hardening, robust rate limiting, multi-machine LAN test or long-duration load certification. Host should use a trusted network only.
 - Original procedural graphics and sound are an early production foundation, not final art. Four classes and two maps; cooldowns, damage, bot behavior and Siege rules need human playtesting.
 
