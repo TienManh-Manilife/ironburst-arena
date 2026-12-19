@@ -38,3 +38,6 @@ body{display:block}
 #livePanel #liveNotice:empty{display:none}
 .menu-content .structure-info{display:block}
 @media(max-width:600px){.topbar{top:6px;left:6px;gap:4px}.server-status{display:none}.arena-bar{top:6px;left:auto;right:6px;transform:none;max-width:48vw}.menu-content{flex-direction:column;align-items:center}.menu-content .panel{width:100%}.menu-overlay{padding:58px 8px 12px}.controlbar{display:none}#livePanel{bottom:8px;width:44vw;left:6px}.map-legend{display:none}}
+
+/* v0.6: three abilities plus dash */
+#livePanel .live-skills{grid-template-columns:repeat(4,minmax(0,1fr))}#livePanel{width:min(320px,45vw)}#livePanel .skill-button strong{overflow-wrap:anywhere}

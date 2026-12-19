@@ -1,15 +1,18 @@
 // WIDTH and HEIGHT are logical camera dimensions; arenas have independent world dimensions.
 export const WIDTH=1200, HEIGHT=760, TICK_RATE=30, MAX_PLAYERS=10, MAX_BOTS=10;
+export const SPEED_FACTOR=.6, TOWER_REVEAL_MARGIN=100, SHOT_RANGE_FLASH=.8;
 export const TANK_RANGE_FACTOR=.7, TOWER_RANGE=295, CORE_RANGE=320, MINION_RANGE=195, NEUTRAL_RANGE=165;
 export const TANKS={
-  striker:{name:'Striker',role:'Assault',color:'#e4a35e',hp:110,speed:205,damage:11.5,cooldown:.43,radius:19,
-    skills:[{name:'Arc Salvo',icon:'✦',cd:7,desc:'Ba đường đạn tỏa, 7.5 sát thương mỗi viên.'},{name:'Overdrive',icon:'⚡',cd:12,desc:'Giảm 40% thời gian giữa hai phát bắn, tăng tốc chạy 15% trong 3 giây.'}]},
-  bulwark:{name:'Bulwark',role:'Defense',color:'#90b1ca',hp:158,speed:150,damage:15,cooldown:.66,radius:23,
-    skills:[{name:'Bastion',icon:'⬡',cd:11,desc:'Lá chắn hấp thụ 55 sát thương trong 4 giây.'},{name:'Shock Ring',icon:'◉',cd:10,desc:'Vòng xung kích gây 13 sát thương và làm chậm.'}]},
-  scout:{name:'Scout',role:'Flanker',color:'#74d4ae',hp:79,speed:260,damage:8,cooldown:.32,radius:16,
-    skills:[{name:'Phase Lunge',icon:'➤',cd:7,desc:'Lướt 135 đơn vị theo hướng ngắm; bị chặn bởi vật cản.'},{name:'Trip Mine',icon:'✧',cd:11,desc:'Đặt mìn năng lượng, nổ khi địch đến gần, gây 16 sát thương.'}]},
-  warden:{name:'Warden',role:'Support',color:'#b19bfa',hp:96,speed:190,damage:9.5,cooldown:.48,radius:19,
-    skills:[{name:'Repair Field',icon:'✚',cd:12,desc:'Hồi 27 HP cho bản thân và đồng đội trong bán kính 145.'},{name:'Frost Lance',icon:'❄',cd:9,desc:'Đạn 15.5 sát thương, làm chậm mục tiêu trong 2 giây.'}]}
+  striker:{name:'Striker',role:'Assault',color:'#e4a35e',hp:110,speed:123,damage:11.5,cooldown:.43,radius:19,
+    skills:[{name:'Arc Salvo',icon:'✦',cd:7,desc:'Ba đường đạn tỏa, 7.5 sát thương mỗi viên.'},{name:'Overdrive',icon:'⚡',cd:12,desc:'Giảm 40% thời gian giữa hai phát bắn, tăng tốc chạy 15% trong 3 giây.'},{name:'Twin Missile',icon:'»',cd:8,desc:'Bắn hai tên lửa theo hướng ngắm, 12 sát thương mỗi viên.'}]},
+  bulwark:{name:'Bulwark',role:'Defense',color:'#90b1ca',hp:158,speed:90,damage:15,cooldown:.66,radius:23,
+    skills:[{name:'Bastion',icon:'⬡',cd:11,desc:'Lá chắn hấp thụ 55 sát thương trong 4 giây.'},{name:'Shock Ring',icon:'◉',cd:10,desc:'Vòng xung kích gây 13 sát thương và làm chậm.'},{name:'Reinforced Armor',icon:'⬢',cd:12,desc:'Giảm 35% sát thương nhận vào trong 3 giây.'}]},
+  scout:{name:'Scout',role:'Flanker',color:'#74d4ae',hp:79,speed:156,damage:8,cooldown:.32,radius:16,
+    skills:[{name:'Phase Lunge',icon:'➤',cd:7,desc:'Lướt 81 đơn vị theo hướng ngắm; bị chặn bởi vật cản.'},{name:'Trip Mine',icon:'✧',cd:11,desc:'Đặt mìn năng lượng, nổ khi địch đến gần, gây 16 sát thương.'},{name:'Cloaking',icon:'◌',cd:13,desc:'Ẩn khỏi tầm nhìn địch trong 3 giây; tấn công sẽ phá tàng hình.'}]},
+  warden:{name:'Warden',role:'Support',color:'#b19bfa',hp:96,speed:114,damage:9.5,cooldown:.48,radius:19,
+    skills:[{name:'Repair Field',icon:'✚',cd:12,desc:'Hồi 27 HP cho bản thân và đồng đội trong bán kính 145.'},{name:'Frost Lance',icon:'❄',cd:9,desc:'Đạn 15.5 sát thương, làm chậm mục tiêu trong 2 giây.'},{name:'Team Shield',icon:'◇',cd:12,desc:'Tạo khiên 25 HP cho bản thân và đồng đội trong 145 đơn vị, kéo dài 3 giây.'}]},
+  transformer:{name:'Transformer',role:'Control',color:'#60c7e8',hp:105,speed:117,damage:10,cooldown:.5,radius:21,
+    skills:[{name:'Orbital Strike',icon:'☄',cd:14,desc:'Tia năng lượng tại vị trí chuột, tầm bắn thường, bán kính 85, 40 sát thương.'},{name:'Energy Cannon',icon:'◆',cd:8,desc:'Đạn đơn mục tiêu 30 sát thương, choáng 1 giây.'},{name:'Piercing Pulse',icon:'⇢',cd:6,desc:'Đạn xuyên địch, 20 sát thương mỗi mục tiêu, làm chậm 25% trong 3 giây; bị chặn bởi vật cản.'}]}
 };
 // Basic fire range is measured from the vehicle center, including the muzzle offset.
 export function tankRange(type,speed=670,life=1.1,radius=3){

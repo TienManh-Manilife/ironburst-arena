@@ -1,4 +1,4 @@
-import {WIDTH as W,HEIGHT as H,ARENAS,TANKS,structuresFor,JUNGLE_CAMPS,coreProtected,attackRange} from './config.js';
+import {WIDTH as W,HEIGHT as H,ARENAS,TANKS,structuresFor,JUNGLE_CAMPS,coreProtected,attackRange,TOWER_REVEAL_MARGIN,SHOT_RANGE_FLASH} from './config.js';
 import {cameraFor,interpolateTank} from './camera.js';
 const TEAM={blue:'#5ce0f4',red:'#ff777a'};
 const rnd=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
@@ -69,14 +69,17 @@ function background(arena){
 export function drawTank(c,t,own=false,portrait=false){
  if(t.hp<=0)return;
  const r=t.radius||TANKS[t.type]?.radius||19,team=TEAM[t.team]||TEAM.blue,body=TANKS[t.type]?.color||'#9eb5b8';
- const base=t.type==='bulwark'?'#405d71':t.type==='scout'?'#205e58':t.type==='warden'?'#524770':'#765338';
+ const base=t.type==='bulwark'?'#405d71':t.type==='scout'?'#205e58':t.type==='warden'?'#524770':t.type==='transformer'?'#204c6a':'#765338';
  c.save();c.translate(t.x,t.y);
  if(!portrait){
   c.fillStyle='#0008';c.save();c.scale(1,.64);circle(c,3,9,r+8);c.restore();
   if(own){strokeCircle(c,0,0,r+11,'#dbff92',2.4);strokeCircle(c,0,0,r+15,'#dbff9233',1)}
   if(t.shield>0)strokeCircle(c,0,0,r+9,'#61ddffb8',3);
+  if(t.stun>0){c.fillStyle='#ffd768';for(let i=0;i<3;i++)circle(c,(i-1)*9,-r-8,2.5)}
+  if(t.armor>0)strokeCircle(c,0,0,r+7,'#e9b36d',3);
+  if(t.cloak>0)strokeCircle(c,0,0,r+3,'#d1e9f088',2);
   if(t.boost>0)strokeCircle(c,0,0,r+6,'#ffd377a0',3);
-  if(t.slow>0)strokeCircle(c,0,0,r+12,'#75bdff88',2);
+  if(t.slow>0||t.pulseSlow>0)strokeCircle(c,0,0,r+12,'#75bdff88',2);
  }
  c.rotate(t.body||0);
  const len=t.type==='scout'?r*1.22:r*1.04,w=t.type==='bulwark'?r*.7:r*.63;
@@ -89,6 +92,7 @@ export function drawTank(c,t,own=false,portrait=false){
  c.fillStyle=base;round(c,-len,-w,2*len,2*w,5);
  poly(c,[[-len+3,-w+2],[len-6,-w+2],[len+3,-w*.47],[len+3,w*.47],[len-6,w-2],[-len+3,w-2]],grad(c,0,-w,0,w,[[0,'#d3e2dc'],[.12,body],[.82,base],[1,'#233339']]),'#132734');
  // Class-specific armor silhouette.
+ if(t.type==='transformer'){for(const y of [-w,w-6]){c.fillStyle='#84d8ef';round(c,-len+2,y,len*1.2,6,2)}poly(c,[[-r*.7,-w*.4],[0,-w*.8],[r*.7,0],[0,w*.8],[-r*.7,w*.4]],'#284660','#c3f2ff')}
  if(t.type==='bulwark'){for(const y of [-w,w-5]){c.fillStyle='#d9e5e4';round(c,-len+2,y,2*len-2,5,2)}}
  if(t.type==='scout'){poly(c,[[len+6,0],[len-8,-w],[len-9,w]],body,'#204947')}
  if(t.type==='warden'){c.fillStyle='#c2aaff';round(c,-len+3,-5,9,10,2);line(c,-len+4,0,-len+11,0,'#f3eaff',2)}
@@ -131,7 +135,7 @@ function minimap(c,arena,state,camera,ownId,W,H){
  for(const o of state.structures)if(o.hp>0)dot(o,o.kind==='core'?4:2.8,TEAM[o.team]);
  for(const o of state.neutrals||[])if(o.hp>0)dot(o,2,'#e5bd70');
  for(const o of state.minions||[])if(o.hp>0)dot(o,1.25,TEAM[o.team]);
- for(const o of state.tanks)if(o.hp>0)dot(o,o.id===ownId?4:2.5,o.id===ownId?'#e7ff89':TEAM[o.team]);
+ for(const o of state.tanks)if(o.hp>0&&(!o.cloak||o.team===state.tanks.find(t=>t.id===ownId)?.team))dot(o,o.id===ownId?4:2.5,o.id===ownId?'#e7ff89':TEAM[o.team]);
  c.strokeStyle='#ffffffb0';c.lineWidth=1.4;c.strokeRect(x+camera.x*scale,y+camera.y*scale,camera.width*scale,camera.height*scale);
 }
 export function renderFrame(c,state,previous,alpha,ownId,arena='foundry',type='striker',showRanges=true,viewWidth=W,viewHeight=H){
@@ -151,27 +155,29 @@ export function renderFrame(c,state,previous,alpha,ownId,arena='foundry',type='s
  const tanks=state?.tanks||[previewTank('blue',180,type),previewTank('red',-180,'bulwark')];
  const oldTanks=new Map((previous?.tanks||[]).map(t=>[t.id,t]));
  const visualTanks=tanks.map(t=>interpolateTank(t,oldTanks.get(t.id),alpha));
- if(showRanges){
-   c.save();
-   for(const o of [...structures,...(state?.minions||[]),...(state?.neutrals||[]),...(state?.mines||[]).map(m=>({...m,kind:'mine',hp:1})),...visualTanks]){
-     const r=attackRange(o),own=o.id!=null&&o.id===ownId,building=o.kind==='tower'||o.kind==='core';
-     if(o.hp<=0||!r||!inView(o,r+4))continue;
-     const color=own?'#d9ff86':TEAM[o.team]||'#eac66e';
-     c.setLineDash(building?[10,6]:o.kind?[4,8]:[7,5]);
-     c.globalAlpha=own?.85:building?.65:o.kind?.27:.40;
-     strokeCircle(c,o.x,o.y,r,color,own?2.5:building?2:1.4);
+ const own=visualTanks.find(t=>t.id===ownId);
+ if(showRanges&&own?.hp>0&&state?.phase==='playing'){
+   c.save();c.setLineDash([10,6]);
+   for(const tower of structures){
+     if(tower.kind!=='tower'||tower.hp<=0)continue;
+     const r=attackRange(tower),d=Math.hypot(tower.x-own.x,tower.y-own.y);
+     if(d>=r+TOWER_REVEAL_MARGIN||!inView(tower,r+4))continue;
+     c.globalAlpha=.68*Math.min(1,(r+TOWER_REVEAL_MARGIN-d)/TOWER_REVEAL_MARGIN);
+     strokeCircle(c,tower.x,tower.y,r,TEAM[tower.team],2);
    }
+   if(own.rangeFlash>0){c.setLineDash([7,5]);c.globalAlpha=.9*Math.min(1,own.rangeFlash/(SHOT_RANGE_FLASH*.4));strokeCircle(c,own.x,own.y,attackRange(own),'#d9ff86',2.5)}
    c.restore();
  }
  drawStructures();
  for(const m of state?.mines||[])if(inView(m)){c.fillStyle=m.team==='blue'?'#4bcbd4':'#f88b74';circle(c,m.x,m.y,8);strokeCircle(c,m.x,m.y,12,m.arm>0?'#fff5':'#ffcc80',2)}
  for(const m of [...(state?.minions||[]),...(state?.neutrals||[])])if(inView(m))unit(c,m);
- for(const t of visualTanks.sort((a,b)=>a.y-b.y))if(inView(t))drawTank(c,t,t.id===ownId);
- for(const b of state?.bullets||[])if(inView(b)){const col=b.kind==='frost'?'#97dbff':b.kind==='plasma'?'#ffdfa0':TEAM[b.team]||'#eac66e';const n=Math.hypot(b.vx,b.vy)||1;c.shadowColor=col;c.shadowBlur=12;line(c,b.x-b.vx/n*18,b.y-b.vy/n*18,b.x,b.y,col,b.kind==='minion'?2:3);c.fillStyle='#f2fff6';circle(c,b.x,b.y,b.radius||3);c.shadowBlur=0}
+ for(const t of visualTanks.sort((a,b)=>a.y-b.y))if(inView(t)&&(!t.cloak||t.team===player?.team))drawTank(c,t,t.id===ownId);
+ for(const b of state?.bullets||[])if(inView(b)){const col=b.kind==='piercing'?'#64dcf6':b.kind==='energy'?'#d6fffb':b.kind==='missile'?'#ffb05b':b.kind==='frost'?'#97dbff':b.kind==='plasma'?'#ffdfa0':TEAM[b.team]||'#eac66e';const n=Math.hypot(b.vx,b.vy)||1;c.shadowColor=col;c.shadowBlur=12;line(c,b.x-b.vx/n*18,b.y-b.vy/n*18,b.x,b.y,col,b.kind==='piercing'?6:b.kind==='energy'?5:b.kind==='minion'?2:3);c.fillStyle='#f2fff6';circle(c,b.x,b.y,b.radius||3);c.shadowBlur=0}
  for(const e of state?.effects||[]){
   if(!inView(e,180))continue;
   const p=1-e.life/e.total,col=TEAM[e.team]||'#ffe19f';c.save();c.globalAlpha=Math.max(0,1-p);
   if(e.kind==='shot'){c.fillStyle='#fff6bf';circle(c,e.x,e.y,3+3*(1-p));c.shadowColor=col;c.shadowBlur=10;circle(c,e.x,e.y,3)}
+  else if(e.kind==='orbital'){c.fillStyle='#68ddff44';circle(c,e.x,e.y,e.size);strokeCircle(c,e.x,e.y,e.size,'#9cf6ff',3);c.shadowColor='#65dcff';c.shadowBlur=18;line(c,e.x,e.y-180,e.x,e.y,'#8feaff',14*(1-p)+3);c.shadowBlur=0;circle(c,e.x,e.y,10+20*p)}
   else if(e.kind==='explosion'){const size=(e.size||1)*(12+p*46);c.fillStyle='#ffb466';circle(c,e.x,e.y,size*.45);strokeCircle(c,e.x,e.y,size,'#ffd298',4);for(let i=0;i<12;i++){const a=i*Math.PI/6;line(c,e.x+Math.cos(a)*size*.38,e.y+Math.sin(a)*size*.38,e.x+Math.cos(a)*size,e.y+Math.sin(a)*size,'#ffda85',2)}}
   else if(e.kind==='shock'||e.kind==='heal'){strokeCircle(c,e.x,e.y,5+p*(e.size||80),e.kind==='heal'?'#b9ff9a':'#ffbc7b',4);strokeCircle(c,e.x,e.y,4+p*(e.size||80)*.7,col,2)}
   else if(e.kind==='immune'){c.font='bold 15px system-ui';c.textAlign='center';c.fillStyle='#d8faff';c.fillText('MIỄN NHIỄM',e.x,e.y-45-p*20);strokeCircle(c,e.x,e.y,45+p*12,'#8bdefb',3)}

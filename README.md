@@ -1,4 +1,4 @@
-# Ironburst Arena — v0.5.0
+# Ironburst Arena — v0.6.0
 
 Original browser-based 2D tactical tank game for private local/LAN play. Original procedural artwork, tank designs, skill names, maps and synthesized arcade audio; no third-party game assets or runtime network assets.
 
@@ -21,11 +21,11 @@ Stop with `docker compose down`. View logs: `docker compose logs -f game`.
 - If port 8080 is taken, copy `.env.example` to `.env`, change `HOST_PORT`, and restart Compose. If only the host should connect, set `HOST_BIND=127.0.0.1`. `run-lan.ps1` explicitly enables LAN and uses `HOST_PORT` from the PowerShell environment (defaults to 8080).
 - Room codes are identifiers, **not authentication**. Do not expose this prototype to the public Internet; restrict firewall rules to trusted devices/networks. A private VPN may be considered later for friends outside the LAN.
 
-## v0.5.0 — combat ranges, full-screen arena and audio
+## v0.6.0 — Transformer, contextual ranges and slower combat
 
 - Each tower has a 295-unit firing radius. Tank damage (including projectile skills, direct skills and planted mines) is blocked if the tank's center was outside that radius when the attack originated. The boundary counts as inside; moving after firing does not bypass the rule. Minion damage and existing outer/inner/core protection rules are unchanged.
-- Tank basic shots and projectile skills have 70% of their former nominal center-to-projectile maximum range, with the muzzle offset included and travel clamped server-side. Projectile speed, damage, cooldowns and non-projectile skill areas (Shock Ring, mines, Repair Field) remain unchanged. Bots use the new firing range and approach towers before shooting.
-- Toggle attack-radius outlines in MENU. Lime = own tank; cyan = blue team; red = red team; gold = neutral. Basic projectile reach is displayed for tanks; tower/core/neutral rings show target acquisition distance, minion rings show edge reach (195 units plus target radius), and mine rings show trigger radius. Terrain can still block shots.
+- Tank basic shots and projectile skills retain the v0.5.0 range reduction (70% of v0.4 nominal center-to-projectile maximum range). Tank, bot, dash, lunge, minion and projectile movement speeds are reduced by 40% compared with v0.5.0. Projectile lifetime and travel limits preserve maximum range; cooldowns and round/wave timers are unchanged. Towers and neutral camps remain stationary. Bots compensate for slower projectiles and approach towers before shooting.
+- Toggle contextual attack-radius outlines in MENU. Living towers reveal their 295-unit firing circle when the local living tank is within 395 units of their center (100-unit preview margin). The local tank shows its basic firing radius for 0.8 seconds after a successful shot or Orbital Strike. No enemy/friendly tank, core, minion, neutral or mine attack-radius rings are shown. Terrain can still block shots.
 - The canvas occupies the entire browser viewport, with aspect-adaptive camera and floating HUD. MENU / Esc opens setup or in-match settings and room information without resizing the arena. Opening the menu clears inputs but does not pause a LAN match. Use the fullscreen button for browser fullscreen.
 - Original Web Audio synthesis: positional stereo effects with distance attenuation, explosions, abilities, immunity feedback, engine hum, UI and round cues, and background music. Master/music/effects sliders and the range toggle persist locally; mute is available in the header. No external sound assets.
 
@@ -45,7 +45,7 @@ Bots are configured by the host at room creation. Four difficulty tiers now use 
 | Easy | Very slow reaction, significant aim error, intermittent firing; no skills |
 | Normal | Moderate accuracy, slower reaction, infrequent skill attempts |
 | Hard | Normal combat accuracy, partial movement prediction, occasional skills and strafing |
-| Pháp sư Trung Hoa | Very quick reaction, predictive aim, immediate tactical use of available skills, vulnerable-target selection, projectile evasion, retreat at low HP, and avoids unsupported turret dives |
+| Pháp sư Trung Hoa | Very quick reaction, predictive aim, immediate tactical use of all three available skills, vulnerable-target selection, projectile evasion, retreat at low HP, and avoids unsupported turret dives |
 
 All bots route around terrain with A* and target opposing objectives in Siege. Bot count is total, not per team. Team modes without bots require at least one human on each side.
 
@@ -60,16 +60,31 @@ All bots route around terrain with A* and target opposing objectives in Siege. B
 
 ## Tanks and abilities
 
-| Tank | Role | HP | Speed | Basic damage | Q ability | E ability |
-|---|---|---:|---:|---:|---|---|
-| Striker | Assault | 110 | 205 | 11.5 | Arc Salvo (7s) | Overdrive (12s) |
-| Bulwark | Defense | 158 | 150 | 15 | Bastion (11s) | Shock Ring (10s) |
-| Scout | Flanker | 79 | 260 | 8 | Phase Lunge (7s) | Trip Mine (11s) |
-| Warden | Support | 96 | 190 | 9.5 | Repair Field (12s) | Frost Lance (9s) |
+| Tank | Role | HP | Speed | Basic damage | Q | E | Right click |
+|---|---|---:|---:|---:|---|---|---|
+| Striker | Assault | 110 | 123 | 11.5 | Arc Salvo (7s) | Overdrive (12s) | Twin Missile (8s) |
+| Bulwark | Defense | 158 | 90 | 15 | Bastion (11s) | Shock Ring (10s) | Reinforced Armor (12s) |
+| Scout | Flanker | 79 | 156 | 8 | Phase Lunge (7s) | Trip Mine (11s) | Cloaking (13s) |
+| Warden | Support | 96 | 114 | 9.5 | Repair Field (12s) | Frost Lance (9s) | Team Shield (12s) |
+| Transformer | Control | 105 | 117 | 10 | Orbital Strike (14s) | Energy Cannon (8s) | Piercing Pulse (6s) |
+
+### Transformer
+
+- Left click: ordinary basic fire, 10 damage.
+- Right click: Piercing Pulse, 20 damage per enemy hit, each enemy hit once per round; slows movement by 25% for 3 seconds. Walls stop the projectile.
+- E: Energy Cannon, 30 damage to the first target, stunned for 1 second.
+- Q: Orbital Strike, 40 damage in an 85-unit radius centered on the cursor; if the cursor lies outside the basic firing range, the strike center is clamped to that range along the cursor direction. The strike arrives from above and ignores intervening terrain. Tower immunity rules still apply to all three skills.
+
+### New right-click abilities for existing tanks
+
+- Striker: Twin Missile, two missiles dealing 12 damage each.
+- Bulwark: Reinforced Armor, reduces incoming damage by 35% for 3 seconds.
+- Scout: Cloaking, hidden from enemy rendering, minimap and automated targeting for 3 seconds; shooting or planting a mine breaks cloak. Shared LAN snapshots still contain the tank; cloak is gameplay concealment, not an anti-cheat security boundary.
+- Warden: Team Shield, 25 shield HP for self and allies within 145 units for 3 seconds.
 
 Each class has different armor, speed, firing cadence, collision radius and skill cooldowns. Values are provisional and require playtesting; they are not claimed to be perfectly balanced.
 
-- WASD / arrows: move; mouse: aim; left click / Space: fire; **Q/E**: class abilities; **Shift**: dash in movement direction.
+- WASD / arrows: move; mouse: aim; left click / Space: fire; **right click / Q / E**: three class abilities; **Shift**: dash in movement direction.
 - The HUD shows health, shields, cooldowns, room code, scores, time, roster, Siege lane tower count, core HP and wave timer. Select a mode, tank and bot configuration in the overlay menu. Full-screen and mute are in the top bar. Audio starts after a user gesture in accordance with browser autoplay rules.
 - Uses a fixed viewport with no page scrolling; the canvas fills the viewport without stretching world geometry. Desktop keyboard and mouse are the intended controls.
 
@@ -106,6 +121,6 @@ Server runs at 30 simulation ticks per second, sends snapshots at 15 Hz using Se
 
 - Prototype: no persistent accounts, authentication, reconnectable identity, matchmaking, progression, boss raids, advanced AI team coordination or mobile touch movement. Room state is in memory and lost on server restart.
 - No public-hosting hardening, robust rate limiting, multi-machine LAN test or long-duration load certification. Host should use a trusted network only.
-- Original procedural graphics and sound are an early production foundation, not final art. Four classes and two maps; cooldowns, damage, bot behavior and Siege rules need human playtesting.
+- Original procedural graphics and sound are an early production foundation, not final art. Five classes and two maps; cooldowns, damage, bot behavior and Siege rules need human playtesting.
 
 Private project — all rights reserved unless otherwise specified.

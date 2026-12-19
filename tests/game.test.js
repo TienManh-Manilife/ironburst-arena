@@ -111,7 +111,7 @@ test('mixed teams with configurable bots start a PvP match and balance populatio
  assert.equal(r.phase,'playing');assert.equal(all.filter(t=>t.team==='blue').length,3);assert.equal(all.filter(t=>t.team==='red').length,3);
  assert.equal(g.roomsList()[0].botCount,4);
 });
-test('each class has two server-authoritative abilities and cooldowns',()=>{
+test('each class has three server-authoritative abilities and cooldowns',()=>{
  for(const type of Object.keys(TANKS)){
   const g=new Game(),a=g.join({mode:'pvp',type}),b=g.join({code:a.code});
   const {room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
@@ -124,6 +124,7 @@ test('each class has two server-authoritative abilities and cooldowns',()=>{
   if(type==='bulwark'){assert.equal(t.shield,55);assert.equal(enemy.hp,enemy.maxHp-13)}
   if(type==='scout'){assert.equal(r.mines.length,1);assert.ok(t.x>265)}
   if(type==='warden'){assert.equal(r.bullets[0].kind,'frost')}
+  assert.equal(g.cast(r,t,2),true);assert.equal(g.cast(r,t,2),false);assert.equal(t.skillCd[2],TANKS[type].skills[2].cd);assert.equal(t.skillCd.length,3);
  }
 });
 test('Bastion absorbs damage and Repair Field heals damaged allies',()=>{
@@ -179,18 +180,18 @@ test('four bot difficulties include elite Chinese wizard and differentiated aim,
  Object.assign(bot,{x:280,y:150,angle:0,type:'striker'});Object.assign(human,{x:620,y:150,vx:0,vy:0});
  t.mock.method(Math,'random',()=>.6);
  for(const difficulty of ['easy','normal','hard','master']){
-   r.difficulty=difficulty;bot.botThink=0;bot.skillThink=[0,0];bot.skillCd=[0,0];
+   r.difficulty=difficulty;bot.botThink=0;bot.skillThink=[0,0,0];bot.skillCd=[0,0,0];
    const i=g.botInput(r,bot,1/30);assert.ok(Math.abs(i.angle)<1);
-   if(difficulty==='easy'){assert.ok(Math.abs(i.angle)>=.24);assert.equal(i.q,false);assert.equal(i.e,false)}
+   if(difficulty==='easy'){assert.ok(Math.abs(i.angle)>=.24);assert.equal(i.q,false);assert.equal(i.e,false);assert.equal(i.r,false)}
    if(difficulty==='normal')assert.equal(i.q,false);
    if(difficulty==='hard')assert.ok(Math.abs(i.angle)<.05);
-   if(difficulty==='master'){assert.ok(Math.abs(i.angle)<.01);assert.equal(i.q,true);assert.equal(i.e,true)}
+   if(difficulty==='master'){assert.ok(Math.abs(i.angle)<.01);assert.equal(i.q,true);assert.equal(i.e,true);assert.equal(i.r,true)}
  }
  assert.ok(DIFFICULTIES.easy.aimError>DIFFICULTIES.normal.aimError&&DIFFICULTIES.normal.aimError>DIFFICULTIES.hard.aimError&&DIFFICULTIES.hard.aimError>DIFFICULTIES.master.aimError);
  assert.ok(DIFFICULTIES.normal.skillChance<DIFFICULTIES.hard.skillChance&&DIFFICULTIES.master.skillChance===1);
 });
-test('all four basic attacks and damaging skills are scaled by exactly one half',()=>{
- assert.deepEqual(Object.values(TANKS).map(t=>t.damage),[11.5,15,8,9.5]);
+test('four legacy basic attacks and damaging skills remain unchanged',()=>{
+ assert.deepEqual(Object.values(TANKS).slice(0,4).map(t=>t.damage),[11.5,15,8,9.5]);
  for(const [type,expected]of [['striker',7.5],['warden',15.5]]){
    const g=new Game(),a=g.join({mode:'pvp',type}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
    Object.assign(t,{x:210,y:180,angle:0});g.cast(r,t,type==='striker'?0:1);
@@ -225,7 +226,7 @@ test('Siege towers target enemy minions before tanks in range',()=>{
  const g=new Game(),a=g.join({mode:'siege',botCount:0}),b=g.join({code:a.code}),r=g.session(a.token).room;
  const tower=r.structures.find(s=>s.id==='blue-top-outer'),enemy=g.session(b.token).t;
  Object.assign(enemy,{x:tower.x+100,y:tower.y});const m=r.minions.find(m=>m.team==='red');Object.assign(m,{x:tower.x,y:tower.y+130});r.minions=[m];g.updateStructures(r,1/30);
- const shot=r.bullets.find(b=>b.owner===tower.id);assert.ok(shot);assert.ok(shot.vy>500);assert.ok(Math.abs(shot.vx)<1);
+ const shot=r.bullets.find(b=>b.owner===tower.id);assert.ok(shot);assert.ok(Math.abs(shot.vy-348)<1e-6);assert.ok(Math.abs(shot.vx)<1);
 });
 
 import {tankRange,attackRange,TOWER_RANGE,TANK_RANGE_FACTOR} from '../public/config.js';
@@ -278,7 +279,7 @@ test('tower immunity is enforced in actual projectile collision, not just direct
  }
 });
 
-test('renderer draws configured range circles and toggle suppresses them',async()=>{
+test('renderer draws nearby tower and own firing range only, toggle suppresses both',async()=>{
  const {renderFrame}=await import('../public/render.js');
  const g=new Game(),a=g.join({mode:'siege',botCount:1}),{room:r,t}=g.session(a.token);
  const tower=r.structures.find(s=>s.team===t.team&&s.tier==='outer');
@@ -292,8 +293,64 @@ test('renderer draws configured range circles and toggle suppresses them',async(
  try{
   const state=g.snapshot(r);state.minions[0].x=t.x+80;state.minions[0].y=t.y;state.neutrals[0].x=t.x+100;state.neutrals[0].y=t.y;
   renderFrame(ctx,state,null,1,t.id,r.arena,t.type,true,1600,760);
-  for(const v of [tankRange(t.type),295,195,165])assert.ok(arcs.includes(v),'missing range '+v);
+  assert.ok(arcs.includes(295));for(const v of [tankRange(t.type),195,165,320])assert.ok(!arcs.includes(v),'unexpected idle range '+v);
+  state.tanks.find(o=>o.id===t.id).rangeFlash=.8;arcs.length=0;
+  renderFrame(ctx,state,null,1,t.id,r.arena,t.type,true,1600,760);
+  assert.ok(arcs.includes(tankRange(t.type)));assert.ok(arcs.includes(295));for(const v of [195,165,320])assert.ok(!arcs.includes(v));
+  state.tanks.find(o=>o.id===t.id).x=1600;state.tanks.find(o=>o.id===t.id).y=1200;arcs.length=0;
+  renderFrame(ctx,state,null,1,t.id,r.arena,t.type,true,1600,760);assert.ok(!arcs.includes(295));
   arcs.length=0;renderFrame(ctx,state,null,1,t.id,r.arena,t.type,false,1600,760);
   for(const v of [tankRange(t.type),295,195,165])assert.ok(!arcs.includes(v),'unexpected range '+v);
  }finally{if(prior===undefined)delete globalThis.document;else globalThis.document=prior}
+});
+
+test('v0.6 speed is 60 percent on tanks, minions and every projectile without changing travel budget',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'striker'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
+ const enemy=g.session(b.token).t;r.walls=[];Object.assign(t,{x:400,y:400});Object.assign(enemy,{x:1200,y:900});
+ assert.deepEqual(Object.values(TANKS).map(t=>t.speed),[123,90,156,114,117]);
+ g.input(a.token,{x:1});g.step(.1);assert.ok(Math.abs(t.x-412.3)<1e-6);
+ g.fire(r,t,0);const shot=r.bullets[0];assert.equal(shot.vx,402);assert.ok(Math.abs(shot.travel-(tankRange(t.type)-t.radius-11))<1e-8);
+ const s=g.join({mode:'siege',botCount:1}),room=g.session(s.token).room,m=room.minions[0];room.minions=[m];room.tanks.clear();room.structures=[];room.neutrals=[];const x=m.x,y=m.y;
+ g.updateUnits(room,.1);assert.ok(Math.abs(Math.hypot(m.x-x,m.y-y)-7.5)<1e-6);
+});
+function transformerRoom(){
+ const g=new Game(),a=g.join({mode:'pvp',type:'transformer'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+ r.walls=[];Object.assign(t,{x:200,y:150,angle:0,fireCd:0});Object.assign(enemy,{x:340,y:150});return {g,a,r,t,enemy};
+}
+test('Transformer left click is ordinary; right-click pierces each enemy once, slows for 3s, stops at a wall',()=>{
+ const {g,a,r,t,enemy}=transformerRoom(),second=g.addTank(r,'second','bulwark','red'),behind=g.addTank(r,'behind','bulwark','red');
+ Object.assign(second,{x:440,y:150});Object.assign(behind,{x:620,y:150});r.walls=[{x:520,y:90,w:30,h:120}];
+ g.input(a.token,{fire:true,angle:0});g.step();assert.equal(r.bullets[0].kind,'shell');assert.equal(r.bullets[0].piercing,false);r.bullets=[];
+ g.input(a.token,{r:true,angle:0});g.step();assert.equal(r.bullets[0].kind,'piercing');assert.equal(t.skillCd[2],6);
+ g.input(a.token,{});for(let i=0;i<24;i++)g.step();
+ assert.equal(enemy.hp,enemy.maxHp-20);assert.equal(second.hp,second.maxHp-20);assert.equal(behind.hp,behind.maxHp);assert.ok(enemy.pulseSlow>2&&enemy.pulseSlow<=3);assert.equal(r.bullets.length,0);
+ const before=enemy.x;g.input([...g.sessions.entries()].find(([_,s])=>s.t===enemy)[0],{x:1});g.step(.1);assert.ok(Math.abs(enemy.x-before-6.75)<1e-6);
+});
+test('Transformer E is single target, stops movement/skills during stun and expires',()=>{
+ const {g,r,t,enemy}=transformerRoom(),second=g.addTank(r,'second','bulwark','red');Object.assign(second,{x:450,y:150});
+ g.cast(r,t,1);for(let i=0;i<12;i++)g.step();
+ assert.equal(enemy.hp,enemy.maxHp-30);assert.equal(second.hp,second.maxHp);assert.ok(enemy.stun>0&&enemy.stun<=1);
+ const token=[...g.sessions.entries()].find(([_,s])=>s.t===enemy)[0],x=enemy.x;
+ g.input(token,{x:1,q:true,fire:true});g.step(.1);assert.equal(enemy.x,x);assert.equal(enemy.skillCd[0],0);
+ assert.equal(g.cast(r,enemy,0),false);
+ for(let i=0;i<40;i++)g.step();assert.equal(enemy.stun,0);
+});
+test('Transformer Q clamps cursor exactly and applies circular AoE with server authority',()=>{
+ const {g,r,t,enemy}=transformerRoom(),friend=g.addTank(r,'friend','striker','blue'),second=g.addTank(r,'second','bulwark','red'),far=g.addTank(r,'far','bulwark','red');
+ Object.assign(enemy,{x:400,y:150});Object.assign(second,{x:400,y:225});Object.assign(far,{x:400,y:245});Object.assign(friend,{x:420,y:150});
+ assert.ok(g.cast(r,t,0,{aimX:400,aimY:150}));assert.equal(enemy.hp,enemy.maxHp-40);assert.equal(second.hp,second.maxHp-40);assert.equal(far.hp,far.maxHp);assert.equal(friend.hp,friend.maxHp);
+ const e=r.effects.find(e=>e.kind==='orbital');assert.equal(e.x,400);assert.equal(e.y,150);
+ t.skillCd[0]=0;assert.ok(g.cast(r,t,0,{aimX:5000,aimY:150}));const last=r.effects.filter(e=>e.kind==='orbital').at(-1);assert.ok(Math.abs(last.x-t.x-tankRange(t.type))<1e-8);assert.equal(last.y,150);
+});
+test('new legacy right-click skills have real gameplay effects',()=>{
+ for(const type of ['striker','bulwark','scout','warden']){
+  const g=new Game(),a=g.join({mode:'pvp',type}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+  r.walls=[];Object.assign(t,{x:200,y:150,angle:0});Object.assign(enemy,{x:400,y:150});
+  const ally=g.addTank(r,'ally','striker',t.team);Object.assign(ally,{x:200,y:220});
+  assert.ok(g.cast(r,t,2));
+  if(type==='striker')assert.equal(r.bullets.filter(b=>b.kind==='missile').length,2);
+  if(type==='bulwark'){g.damage(r,t,20,enemy);assert.equal(t.hp,t.maxHp-13)}
+  if(type==='scout'){assert.equal(t.cloak,3);g.fire(r,t,0);assert.equal(t.cloak,0)}
+  if(type==='warden'){assert.equal(ally.shield,25);assert.equal(t.shield,25)}
+ }
 });

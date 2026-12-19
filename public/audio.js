@@ -57,7 +57,7 @@ export function playEffects(effects,player){
   const t=(f,end,dur,vol,type='triangle')=>tone(f,end,dur,vol*v,type,0,effectsBus,pan);
   const n=(dur,vol,f)=>noise(dur,vol*v,f,pan);
   switch(e.kind){
-   case 'shot':t(e.projectile==='frost'?650:155,e.projectile==='frost'?300:45,.13,.14,'sawtooth');n(.07,.085,1300);break;
+   case 'shot':if(e.projectile==='piercing'||e.projectile==='energy'){t(680,150,.25,.16,'sawtooth');n(.1,.06,2200);break}t(e.projectile==='frost'?650:155,e.projectile==='frost'?300:45,.13,.14,'sawtooth');n(.07,.085,1300);break;
    case 'explosion':n(e.size>1?.70:.45,.25,550);t(95,30,.35,.18,'triangle');break;
    case 'impact':n(.08,.07,1600);break;
    case 'heal':t(490,860,.25,.12,'sine');break;
@@ -67,6 +67,9 @@ export function playEffects(effects,player){
    case 'dash':t(280,900,.16,.09,'sine');break;
    case 'boost':t(250,780,.24,.1,'triangle');break;
    case 'salvo':t(430,210,.16,.08,'square');break;
+   case 'orbital':t(1100,70,.5,.2,'triangle');n(.35,.12,900);break;
+   case 'stun':t(770,380,.17,.09,'square');break;
+   case 'cloak':t(400,110,.27,.09,'sine');break;
    case 'mine':t(620,345,.12,.1,'sine');break;
   }
  }
