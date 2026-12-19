@@ -1,5 +1,6 @@
 // WIDTH and HEIGHT are logical camera dimensions; arenas have independent world dimensions.
 export const WIDTH=1200, HEIGHT=760, TICK_RATE=30, MAX_PLAYERS=10, MAX_BOTS=10;
+export const TANK_RANGE_FACTOR=.7, TOWER_RANGE=295, CORE_RANGE=320, MINION_RANGE=195, NEUTRAL_RANGE=165;
 export const TANKS={
   striker:{name:'Striker',role:'Assault',color:'#e4a35e',hp:110,speed:205,damage:11.5,cooldown:.43,radius:19,
     skills:[{name:'Arc Salvo',icon:'✦',cd:7,desc:'Ba đường đạn tỏa, 7.5 sát thương mỗi viên.'},{name:'Overdrive',icon:'⚡',cd:12,desc:'Giảm 40% thời gian giữa hai phát bắn, tăng tốc chạy 15% trong 3 giây.'}]},
@@ -10,6 +11,20 @@ export const TANKS={
   warden:{name:'Warden',role:'Support',color:'#b19bfa',hp:96,speed:190,damage:9.5,cooldown:.48,radius:19,
     skills:[{name:'Repair Field',icon:'✚',cd:12,desc:'Hồi 27 HP cho bản thân và đồng đội trong bán kính 145.'},{name:'Frost Lance',icon:'❄',cd:9,desc:'Đạn 15.5 sát thương, làm chậm mục tiêu trong 2 giây.'}]}
 };
+// Basic fire range is measured from the vehicle center, including the muzzle offset.
+export function tankRange(type,speed=670,life=1.1,radius=3){
+  return (TANKS[type].radius+radius+8+speed*life)*TANK_RANGE_FACTOR;
+}
+export function attackRange(unit){
+  switch(unit.kind){
+    case 'tower':return TOWER_RANGE;
+    case 'core':return CORE_RANGE;
+    case 'minion':return MINION_RANGE;
+    case 'neutral':return NEUTRAL_RANGE;
+    case 'mine':return 50;
+    default:return TANKS[unit.type]?tankRange(unit.type):0;
+  }
+}
 export const MODES={
   solo:{name:'Solo',label:'Luyện tập',desc:'1 người vs bot',duration:180,blue:10,red:8,defaultBots:3},
   pve:{name:'Co-op',label:'PvE',desc:'Cả đội vs bot',duration:240,blue:20,red:15,defaultBots:5},

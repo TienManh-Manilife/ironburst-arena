@@ -5,3 +5,36 @@
 @media(max-width:600px) and (orientation:portrait){body{grid-template-rows:41px minmax(0,1fr)}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(0,40%) minmax(0,60%);gap:4px}.arena-panel{grid-template-rows:30px minmax(0,1fr) 27px}.panel{gap:4px;padding:6px}.panel-title{display:none}.tabs button,.segmented button{padding:4px}.tab-pane{gap:4px}.mode-grid{grid-template-columns:repeat(4,1fr)}.mode-card{padding:4px}.mode-card small{display:none}.mode-card strong{font-size:15px}.mode-card b{font-size:9px}.mode-grid+div{margin-top:0}.tank-grid{grid-template-columns:repeat(4,1fr)}.tank-card canvas{width:52px;height:38px}.tank-card small{display:none}.tank-detail{gap:2px;padding:4px}.live-skills{grid-template-columns:1fr 1fr}.skill-button{grid-template-columns:25px minmax(0,1fr) auto;gap:3px;padding:3px}.skill-button>span:first-child{height:25px;font-size:15px}.skill-button small{display:none}.skill-button strong{font-size:10px}.health-track{height:6px}.structure-info{display:none}.brand{font-size:13px}.brandmark{width:27px;height:27px}.server-status{font-size:9px}.header-right{gap:4px}.icon-button{min-width:25px;height:27px}.primary{padding:7px}.welcome p{font-size:10px}.map-legend{font-size:7px}}
 
 #difficulty{grid-template-columns:repeat(2,minmax(0,1fr))}#difficulty .master-difficulty{color:#ffca83;white-space:normal}#difficulty .master-difficulty.active{background:#563e21;border-color:#e0a75c;color:#ffe6b4}.battle-info #liveBots{white-space:normal;font-size:10px;line-height:1.15}.structure-row{font-size:9px}.structure-info #structures{gap:3px}
+
+/* v0.5: fixed, edge-to-edge battle canvas; every control floats above it. */
+body{display:block}
+.workspace,.arena-panel,.viewport,.canvas-wrap{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0;max-width:none;max-height:none}
+.topbar{position:absolute;top:10px;left:12px;z-index:30;display:flex;gap:12px;padding:6px 8px;border:1px solid #304254;border-radius:8px;background:#101a27e8}
+.topbar .brand{display:none}
+.menu-button{height:32px;color:var(--lime);font-size:12px}
+.arena-bar{position:absolute;z-index:3;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:50vw;min-height:44px;border:1px solid #456070;border-radius:8px;background:#101a25e8;pointer-events:none}
+.arena-bar>div:first-child{display:none}
+.arena-bar .room-badge{font-size:10px}
+.controlbar{position:absolute;z-index:3;bottom:12px;left:50%;transform:translateX(-50%);border:1px solid #40586e;border-radius:6px;background:#101a25de;width:max-content;max-width:95vw;pointer-events:none}
+.controlbar button{pointer-events:auto}
+.controlbar #copyCode,.controlbar #leave{display:none}
+.map-legend{bottom:12px;left:auto;right:12px}
+.menu-overlay{position:absolute;inset:0;z-index:20;background:#080e15b8;overflow:auto;overscroll-behavior:contain;padding:74px 14px 24px;display:flex;align-items:flex-start;justify-content:center}
+.menu-content{display:flex;align-items:flex-start;justify-content:center;gap:12px;width:min(760px,100%);margin:auto}
+.menu-content .panel{width:360px;max-width:100%;overflow:visible;flex-shrink:1}
+.menu-content .tab-pane,.menu-content .tank-detail,.menu-content .roster{overflow:visible}
+.menu-content .panel-title{display:flex}
+.setting-toggle{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:0;color:var(--ink)}
+.setting-toggle input[type=checkbox]{width:18px;accent-color:var(--lime)}
+#matchDetails{display:grid;gap:10px}
+#livePanel{position:absolute;z-index:4;bottom:52px;left:12px;width:min(260px,36vw);background:#101c29d9;padding:9px;gap:5px;pointer-events:none}
+#livePanel .panel-title{display:none}
+#livePanel .live-skills{grid-template-columns:repeat(3,minmax(0,1fr))}
+#livePanel .skill-button{display:flex;flex-direction:column;gap:2px;padding:5px 2px;pointer-events:auto;align-items:center;text-align:center}
+#livePanel .skill-button>span:first-child{width:100%;height:30px}
+#livePanel .skill-button small{display:none}
+#livePanel .skill-button strong{font-size:9px}
+#livePanel .health{font-size:11px}
+#livePanel #liveNotice:empty{display:none}
+.menu-content .structure-info{display:block}
+@media(max-width:600px){.topbar{top:6px;left:6px;gap:4px}.server-status{display:none}.arena-bar{top:6px;left:auto;right:6px;transform:none;max-width:48vw}.menu-content{flex-direction:column;align-items:center}.menu-content .panel{width:100%}.menu-overlay{padding:58px 8px 12px}.controlbar{display:none}#livePanel{bottom:8px;width:44vw;left:6px}.map-legend{display:none}}

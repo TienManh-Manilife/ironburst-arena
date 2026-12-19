@@ -4,14 +4,14 @@
 <body>
 <header class="topbar">
   <a class="brand" href="/" aria-label="Ironburst Arena"><span class="brandmark">I</span><span>IRONBURST <b>ARENA</b></span></a>
-  <div class="header-right"><span id="serverStatus" class="server-status"><i id="signal"></i> Connecting</span><button id="mute" class="icon-button" title="Bật/tắt âm thanh" aria-label="Bật tắt âm thanh">♫</button><button id="fullscreen" class="icon-button" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button></div>
+  <div class="header-right"><button id="menu" class="compact menu-button" aria-expanded="true" aria-controls="menuOverlay">☰ MENU</button><span id="serverStatus" class="server-status"><i id="signal"></i> Connecting</span><button id="mute" class="icon-button" title="Bật/tắt âm thanh" aria-label="Bật tắt âm thanh">♫</button><button id="fullscreen" class="icon-button" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button></div>
 </header>
 <main class="workspace">
  <section class="arena-panel">
   <div class="arena-bar"><div><small id="arenaMode">COMBAT ARENA</small><strong id="arenaName">Foundry Outpost</strong></div><div id="matchHud" class="match-hud" hidden><b class="blue" id="blueScore">0</b><span><strong id="time">03:00</strong><small id="objective">FIRST TO 10</small></span><b class="red" id="redScore">0</b></div><div class="room-badge" id="roomTag">PREVIEW</div></div>
   <div class="viewport" id="viewport">
     <div class="canvas-wrap" id="canvasWrap"><canvas id="arena" width="1200" height="760" aria-label="Đấu trường xe tăng"></canvas>
-    <div class="overlay welcome" id="preview"><div><small>IRONBURST ARENA</small><h1>Enter the arena<span>.</span></h1><p>Chọn xe tăng, chế độ và bắt đầu chiến đấu.</p></div></div>
+    <div class="overlay welcome" id="preview"><div><small>IRONBURST ARENA</small><h1>Enter the arena<span>.</span></h1><p>Mở MENU để chọn xe tăng và bắt đầu chiến đấu.</p></div></div>
     <div class="overlay" id="roundOverlay" hidden><div class="round-card"><small id="roundKicker">ROUND</small><h2 id="roundTitle">Waiting for opponent</h2><p id="roundDetail"></p><button id="rematch" class="primary" hidden>CHƠI LẠI →</button></div></div>
     <div id="death" hidden class="death">ĐANG HỒI SINH <span id="countdown"></span></div>
     <div class="map-legend"><span class="blue">● BLUE</span><span class="red">● RED</span></div>
@@ -19,10 +19,10 @@
   </div>
   <div class="controlbar">
     <span><kbd>W A S D</kbd> Di chuyển</span><span><kbd>Chuột</kbd> Ngắm / bắn</span><span><kbd>Q</kbd><kbd>E</kbd> Kỹ năng</span><span><kbd>Shift</kbd> Lướt</span>
-    <button id="copyCode" class="compact" hidden>MÃ PHÒNG</button><button id="leave" class="compact danger" hidden>RỜI TRẬN</button>
+    
   </div>
  </section>
- <aside class="panel" id="setup">
+ <div id="menuOverlay" class="menu-overlay"><div class="menu-content"><aside class="panel" id="setup">
   <div class="panel-title"><div><small>DEPLOYMENT</small><h2>Chọn trận đấu</h2></div><span class="pilot-mark">✦</span></div>
   <nav class="tabs" aria-label="Cấu hình trận"><button data-tab="mode" class="active">Chế độ</button><button data-tab="tank">Xe tăng</button><button data-tab="lan">Phòng LAN</button></nav>
   <div class="tab-pane" id="tab-mode">
@@ -41,13 +41,24 @@
   </div>
   <div class="setup-bottom"><div id="selectedSummary" class="selection-summary"></div><button id="deploy" class="primary">TẠO TRẬN ĐẤU <span>→</span></button><p class="notice" id="notice" aria-live="polite"></p></div>
  </aside>
+ <aside class="panel" id="settings">
+   <div class="panel-title"><div><small>MENU</small><h2>Cài đặt</h2></div><button id="closeMenu" class="compact" aria-label="Đóng menu">✕</button></div>
+   <label class="setting-toggle"><input type="checkbox" id="showRanges" checked> Hiển thị phạm vi tấn công</label>
+   <label for="masterVolume">ÂM LƯỢNG TỔNG</label><input id="masterVolume" type="range" min="0" max="100" value="70">
+   <label for="musicVolume">NHẠC NỀN</label><input id="musicVolume" type="range" min="0" max="100" value="45">
+   <label for="effectsVolume">HIỆU ỨNG / ĐỘNG CƠ</label><input id="effectsVolume" type="range" min="0" max="100" value="80">
+   <p class="notice">ESC: mở / đóng menu. Trận LAN vẫn tiếp tục khi mở menu.</p>
+   <div id="matchDetails" hidden>
+    <div class="battle-info"><div><small>PHÒNG</small><strong id="liveRoom">—</strong></div><div><small>BOT</small><strong id="liveBots">—</strong></div><div><small>K / D</small><strong id="liveKD">0 / 0</strong></div></div>
+    <div class="structure-info" id="structureInfo" hidden><label>CÔNG TRÌNH</label><div id="structures"></div></div>
+    <label>NGƯỜI CHƠI</label><div id="roster" class="roster"></div>
+    <p class="notice" id="menuNotice" aria-live="polite"></p><button id="menuCopy" class="compact">SAO CHÉP MÃ PHÒNG</button><button id="menuLeave" class="compact danger">RỜI TRẬN</button>
+   </div>
+ </aside></div></div>
  <aside class="panel live-panel" id="livePanel" hidden>
     <div class="panel-title"><div><small>ACTIVE PILOT</small><h2 id="pilotName">Pilot</h2></div><span class="pilot-mark" id="liveClass">✦</span></div>
     <div class="health"><span id="hpText">100 HP</span><div class="health-track"><b id="hpFill"></b></div><span id="shieldText">0 khiên</span></div>
     <div id="liveSkills" class="live-skills"></div>
-    <div class="battle-info"><div><small>PHÒNG</small><strong id="liveRoom">—</strong></div><div><small>BOT</small><strong id="liveBots">—</strong></div><div><small>K / D</small><strong id="liveKD">0 / 0</strong></div></div>
-    <div class="structure-info" id="structureInfo" hidden><label>CÔNG TRÌNH</label><div id="structures"></div></div>
-    <label>NGƯỜI CHƠI</label><div id="roster" class="roster"></div>
     <div id="liveNotice" class="notice" aria-live="polite"></div>
  </aside>
 </main>

@@ -143,9 +143,9 @@ test('Siege protects core until a lane is breached, protects inner towers, wins 
  assert.equal(towers.length,6);assert.equal(core.hp,3600);
  g.damage(r,core,500,t);assert.equal(core.hp,3600);
  const inner=towers.find(s=>s.lane==='mid'&&s.tier==='inner'),outer=towers.find(s=>s.lane==='mid'&&s.tier==='outer');
- g.damage(r,inner,2000,t);assert.equal(inner.hp,1800);
- g.damage(r,outer,2000,t);assert.equal(outer.hp,0);
- g.damage(r,inner,2000,t);assert.equal(inner.hp,0);
+ Object.assign(t,{x:inner.x+100,y:inner.y});g.damage(r,inner,2000,t);assert.equal(inner.hp,1800);
+ Object.assign(t,{x:outer.x+100,y:outer.y});g.damage(r,outer,2000,t);assert.equal(outer.hp,0);
+ Object.assign(t,{x:inner.x+100,y:inner.y});g.damage(r,inner,2000,t);assert.equal(inner.hp,0);
  g.damage(r,core,4000,t);assert.equal(core.hp,0);assert.equal(r.winner,t.team);assert.equal(r.phase,'finished');
  assert.ok(towers.some(s=>s.hp>0));g.rematch(a.token);assert.ok(r.structures.every(s=>s.hp===s.maxHp));assert.equal(r.minions.length,30);
 });
@@ -226,4 +226,74 @@ test('Siege towers target enemy minions before tanks in range',()=>{
  const tower=r.structures.find(s=>s.id==='blue-top-outer'),enemy=g.session(b.token).t;
  Object.assign(enemy,{x:tower.x+100,y:tower.y});const m=r.minions.find(m=>m.team==='red');Object.assign(m,{x:tower.x,y:tower.y+130});r.minions=[m];g.updateStructures(r,1/30);
  const shot=r.bullets.find(b=>b.owner===tower.id);assert.ok(shot);assert.ok(shot.vy>500);assert.ok(Math.abs(shot.vx)<1);
+});
+
+import {tankRange,attackRange,TOWER_RANGE,TANK_RANGE_FACTOR} from '../public/config.js';
+test('all tank shells and projectile skills travel precisely 70% of old center range',()=>{
+ for(const type of Object.keys(TANKS)){
+  const g=new Game(),a=g.join({mode:'pvp',type}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
+  Object.assign(t,{x:100,y:80});Object.assign(g.session(b.token).t,{x:2000,y:1200});r.walls=[];
+  for(const [speed,life,kind] of [[670,1.1,'shell'],[730,1.1,'plasma'],[860,1.15,'frost']]){
+   r.bullets=[];g.fire(r,t,0,{speed,life,kind});const bullet=r.bullets[0],limit=(t.radius+11+speed*life)*.7;
+   assert.ok(Math.abs(bullet.x-t.x+bullet.travel-limit)<1e-8);
+   for(let i=0;i<60&&r.bullets.length;i++)g.step();
+   assert.ok(Math.abs(bullet.x-t.x-limit)<1e-6);assert.equal(r.bullets.length,0);
+  }
+  assert.equal(attackRange(t),tankRange(type));
+ }
+ assert.equal(TANK_RANGE_FACTOR,.7);
+});
+test('tower immunity uses tank shot origin, accepts boundary and minions, protects against mines',()=>{
+ const g=new Game(),a=g.join({mode:'siege',botCount:0,type:'scout'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
+ const tower=r.structures.find(s=>s.team!==t.team&&s.tier==='outer');
+ const hp=tower.hp;Object.assign(t,{x:tower.x-TOWER_RANGE-1,y:tower.y});
+ r.walls=[];g.fire(r,t,0);const outside=r.bullets[0];t.x=tower.x-100;
+ g.damage(r,tower,20,outside);assert.equal(tower.hp,hp);assert.equal(r.effects.at(-1).kind,'immune');
+ g.damage(r,tower,20,{...outside,kind:'mine'});assert.equal(tower.hp,hp);
+ t.x=tower.x-TOWER_RANGE;g.fire(r,t,0);const inside=r.bullets[1];t.x=tower.x-500;
+ g.damage(r,tower,20,inside);assert.equal(tower.hp,hp-20);
+ g.damage(r,tower,10,{kind:'minion',team:t.team,x:t.x,y:t.y});assert.equal(tower.hp,hp-30);
+ g.damage(r,tower,13,t);assert.equal(tower.hp,hp-30);
+});
+test('shared range configuration covers every attacking entity and widescreen camera roundtrips',()=>{
+ assert.deepEqual(['tower','core','minion','neutral','mine'].map(kind=>attackRange({kind})),[295,320,195,165,50]);
+ for(const [w,h]of [[1900,760],[400,760],[5000,760]]){
+  const c=cameraFor('bastion',{x:1600,y:1200},false,w,h);
+  assert.ok(c.width<=3200&&c.height<=2400);
+  assert.ok(Math.abs(c.width*c.scale-w)<1e-8);
+  const p=screenToWorld(c,...Object.values(worldToScreen(c,1700,1300)));
+  assert.ok(Math.abs(p.x-1700)<1e-8&&Math.abs(p.y-1300)<1e-8);
+ }
+});
+
+test('tower immunity is enforced in actual projectile collision, not just direct calls',()=>{
+ for(const offset of [TOWER_RANGE+40,TOWER_RANGE-40]){
+  const g=new Game(),a=g.join({mode:'siege',botCount:0}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
+  const tower=r.structures.find(s=>s.team!==t.team&&s.tier==='outer'),enemy=g.session(b.token).t;
+  Object.assign(t,{x:tower.x-offset,y:tower.y});Object.assign(enemy,{x:100,y:100});
+  r.walls=[];r.minions=[];r.neutrals=[];r.waveTimer=100;
+  const hp=tower.hp;g.fire(r,t,0);
+  for(let i=0;i<20;i++)g.step();
+  assert.equal(tower.hp,offset>TOWER_RANGE?hp:hp-TANKS[t.type].damage);
+ }
+});
+
+test('renderer draws configured range circles and toggle suppresses them',async()=>{
+ const {renderFrame}=await import('../public/render.js');
+ const g=new Game(),a=g.join({mode:'siege',botCount:1}),{room:r,t}=g.session(a.token);
+ const tower=r.structures.find(s=>s.team===t.team&&s.tier==='outer');
+ Object.assign(t,{x:tower.x+100,y:tower.y});
+ // Lightweight canvas recording context; validates drawing logic, not pixels.
+ const arcs=[],gradient={addColorStop(){}};
+ const ctx=new Proxy({arc(x,y,r){arcs.push(r)},createLinearGradient(){return gradient}},{
+  get(target,key){return key in target?target[key]:()=>{}}
+ });
+ const prior=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{
+  const state=g.snapshot(r);state.minions[0].x=t.x+80;state.minions[0].y=t.y;state.neutrals[0].x=t.x+100;state.neutrals[0].y=t.y;
+  renderFrame(ctx,state,null,1,t.id,r.arena,t.type,true,1600,760);
+  for(const v of [tankRange(t.type),295,195,165])assert.ok(arcs.includes(v),'missing range '+v);
+  arcs.length=0;renderFrame(ctx,state,null,1,t.id,r.arena,t.type,false,1600,760);
+  for(const v of [tankRange(t.type),295,195,165])assert.ok(!arcs.includes(v),'unexpected range '+v);
+ }finally{if(prior===undefined)delete globalThis.document;else globalThis.document=prior}
 });

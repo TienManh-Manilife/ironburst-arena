@@ -1,12 +1,13 @@
 import {WIDTH,HEIGHT,ARENAS} from './config.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function cameraFor(arena,player,preview=false){
+export function cameraFor(arena,player,preview=false,viewWidth=WIDTH,viewHeight=HEIGHT){
  const {width,height}=ARENAS[arena];
  if(preview||!player){
-   const scale=Math.min(WIDTH/width,HEIGHT/height);
-   return {x:0,y:0,scale,offsetX:(WIDTH-width*scale)/2,offsetY:(HEIGHT-height*scale)/2,width,height};
+   const scale=Math.min(viewWidth/width,viewHeight/height);
+   return {x:0,y:0,scale,offsetX:(viewWidth-width*scale)/2,offsetY:(viewHeight-height*scale)/2,width,height};
  }
- return {x:clamp(player.x-WIDTH/2,0,width-WIDTH),y:clamp(player.y-HEIGHT/2,0,height-HEIGHT),scale:1,offsetX:0,offsetY:0,width:WIDTH,height:HEIGHT};
+ const scale=Math.max(1,viewWidth/width,viewHeight/height),w=viewWidth/scale,h=viewHeight/scale;
+ return {x:clamp(player.x-w/2,0,width-w),y:clamp(player.y-h/2,0,height-h),scale,offsetX:0,offsetY:0,width:w,height:h};
 }
 export function screenToWorld(camera,x,y){
  return {x:camera.x+(x-camera.offsetX)/camera.scale,y:camera.y+(y-camera.offsetY)/camera.scale};

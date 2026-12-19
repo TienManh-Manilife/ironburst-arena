@@ -1,4 +1,4 @@
-# Ironburst Arena — v0.4.0
+# Ironburst Arena — v0.5.0
 
 Original browser-based 2D tactical tank game for private local/LAN play. Original procedural artwork, tank designs, skill names, maps and synthesized arcade audio; no third-party game assets or runtime network assets.
 
@@ -20,6 +20,14 @@ Stop with `docker compose down`. View logs: `docker compose logs -f game`.
 - Create a Co-op, Deathmatch or Siege room, then invite friends via its six-character code or the LAN room list. Each room accepts at most 10 humans plus up to 10 bots. Solo is single-player only.
 - If port 8080 is taken, copy `.env.example` to `.env`, change `HOST_PORT`, and restart Compose. If only the host should connect, set `HOST_BIND=127.0.0.1`. `run-lan.ps1` explicitly enables LAN and uses `HOST_PORT` from the PowerShell environment (defaults to 8080).
 - Room codes are identifiers, **not authentication**. Do not expose this prototype to the public Internet; restrict firewall rules to trusted devices/networks. A private VPN may be considered later for friends outside the LAN.
+
+## v0.5.0 — combat ranges, full-screen arena and audio
+
+- Each tower has a 295-unit firing radius. Tank damage (including projectile skills, direct skills and planted mines) is blocked if the tank's center was outside that radius when the attack originated. The boundary counts as inside; moving after firing does not bypass the rule. Minion damage and existing outer/inner/core protection rules are unchanged.
+- Tank basic shots and projectile skills have 70% of their former nominal center-to-projectile maximum range, with the muzzle offset included and travel clamped server-side. Projectile speed, damage, cooldowns and non-projectile skill areas (Shock Ring, mines, Repair Field) remain unchanged. Bots use the new firing range and approach towers before shooting.
+- Toggle attack-radius outlines in MENU. Lime = own tank; cyan = blue team; red = red team; gold = neutral. Basic projectile reach is displayed for tanks; tower/core/neutral rings show target acquisition distance, minion rings show edge reach (195 units plus target radius), and mine rings show trigger radius. Terrain can still block shots.
+- The canvas occupies the entire browser viewport, with aspect-adaptive camera and floating HUD. MENU / Esc opens setup or in-match settings and room information without resizing the arena. Opening the menu clears inputs but does not pause a LAN match. Use the fullscreen button for browser fullscreen.
+- Original Web Audio synthesis: positional stereo effects with distance attenuation, explosions, abilities, immunity feedback, engine hum, UI and round cues, and background music. Master/music/effects sliders and the range toggle persist locally; mute is available in the header. No external sound assets.
 
 ## Modes
 
@@ -44,7 +52,7 @@ All bots route around terrain with A* and target opposing objectives in Siege. B
 ## World and Siege map
 
 - Foundry Outpost: 2400 × 1520 (4× previous area); Ember Frontiers: 3200 × 2400 (8.42× previous area).
-- The game keeps a 1200 × 760 logical camera with smooth interpolated player tracking and world-coordinate aiming. Minimap shows whole world, tanks, minions, structures, neutral camps and the camera rectangle.
+- The game uses a responsive logical camera (760 units high at normal aspect ratios) with smooth interpolated player tracking and world-coordinate aiming. Minimap shows whole world, tanks, minions, structures, neutral camps and the camera rectangle.
 - Ember Frontiers is an original three-lane map with mirrored corner bases, central river, jungle barriers and eight neutral camps. Neutral mobs have 120 HP, return fire, and respawn after 35 seconds. They do not award tank elimination score.
 - Every 24 seconds, each team spawns five lane minions (four light and one heavy) on each of three lanes: 30 total per wave. Minions advance toward the enemy base, stop to fight, and target opposing towers, tanks and troops. Towers prioritize enemy minions.
 - Each team has six towers: two per lane. Outer towers have 1400 HP, inner towers 1800 HP, and the core 3600 HP. Destroy the outer before the inner on a lane; clearing either one of the three lanes unlocks the enemy core. Tower shots and non-tank NPC damage are not subject to the tank damage reduction.
@@ -62,8 +70,8 @@ All bots route around terrain with A* and target opposing objectives in Siege. B
 Each class has different armor, speed, firing cadence, collision radius and skill cooldowns. Values are provisional and require playtesting; they are not claimed to be perfectly balanced.
 
 - WASD / arrows: move; mouse: aim; left click / Space: fire; **Q/E**: class abilities; **Shift**: dash in movement direction.
-- The HUD shows health, shields, cooldowns, room code, scores, time, roster, Siege lane tower count, core HP and wave timer. Select a mode, tank and bot configuration in the sidebar. Full-screen and mute are in the top bar. Audio starts after a user gesture in accordance with browser autoplay rules.
-- Uses a fixed viewport with no page scrolling; the canvas preserves its aspect ratio. Desktop keyboard and mouse are the intended controls.
+- The HUD shows health, shields, cooldowns, room code, scores, time, roster, Siege lane tower count, core HP and wave timer. Select a mode, tank and bot configuration in the overlay menu. Full-screen and mute are in the top bar. Audio starts after a user gesture in accordance with browser autoplay rules.
+- Uses a fixed viewport with no page scrolling; the canvas fills the viewport without stretching world geometry. Desktop keyboard and mouse are the intended controls.
 
 ## Development without Docker
 
