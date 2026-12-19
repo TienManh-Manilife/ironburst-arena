@@ -1,5 +1,5 @@
 import {randomUUID,randomBytes} from 'node:crypto';
-import {WIDTH,HEIGHT,TICK_RATE,MAX_PLAYERS,MAX_BOTS,TANKS,MODES,DIFFICULTIES,ARENAS,arenaFor,structuresFor,LANES,WAVE_INTERVAL,WAVE_SIZE,MAX_MINIONS,JUNGLE_RESPAWN,neutralFor,coreProtected,tankRange,attackRange,TOWER_RANGE,SPEED_FACTOR,SHOT_RANGE_FLASH} from '../public/config.js';
+import {WIDTH,HEIGHT,TICK_RATE,MAX_PLAYERS,MAX_BOTS,TANKS,MODES,DIFFICULTIES,ARENAS,arenaFor,structuresFor,LANES,WAVE_INTERVAL,WAVE_SIZE,MAX_MINIONS,JUNGLE_RESPAWN,neutralFor,coreProtected,tankRange,attackRange,SPEED_FACTOR,SHOT_RANGE_FLASH,BALANCE} from '../public/config.js';
 export {WIDTH,HEIGHT,TICK_RATE,MAX_PLAYERS};
 export const MATCH_RULES=MODES,WALLS=ARENAS.foundry.walls;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v)),num=(v,d=0)=>Number.isFinite(v)?v:d;
@@ -58,7 +58,7 @@ export function findPath(room,from,to,radius){
 }
 function availableStructure(room,s){return s.hp>0&&!(s.kind==='core'&&coreProtected(room.structures,s.team))&&!(s.tier==='inner'&&room.structures.some(o=>o.team===s.team&&o.lane===s.lane&&o.tier==='outer'&&o.hp>0))}
 function enemiesOf(room,t){return [...room.tanks.values(),...room.minions,...room.neutrals,...room.structures].filter(o=>o.hp>0&&o.team!==t.team&&o.id!==t.id)}
-function angleLead(t,target,lead,speed=670*SPEED_FACTOR){
+function angleLead(t,target,lead,speed=TANKS[t.type].basic.projectileSpeed*SPEED_FACTOR){
  const dx=target.x-t.x,dy=target.y-t.y,vx=(target.vx||0)*lead,vy=(target.vy||0)*lead;
  const a=vx*vx+vy*vy-speed*speed,b=2*(dx*vx+dy*vy),c=dx*dx+dy*dy;
  const disc=b*b-4*a*c;let time=Math.hypot(dx,dy)/speed;
@@ -120,7 +120,7 @@ export class Game{
  roomsList(){return [...this.rooms.values()].filter(r=>r.mode!=='solo'&&this.humans(r).length<MAX_PLAYERS).map(r=>({code:r.code,mode:r.mode,humans:this.humans(r).length,maxPlayers:MAX_PLAYERS,botCount:r.botCount,difficulty:r.difficulty,phase:r.phase}));}
  resetTank(room,t){
    const position=spawn(room,t.team,t.radius);if(position)Object.assign(t,position);
-   Object.assign(t,{hp:position?t.maxHp:0,respawn:position?0:1,angle:t.team==='blue'?0:Math.PI,body:t.team==='blue'?0:Math.PI,fireCd:.4,dashCd:0,dashTime:0,skillCd:[0,0,0],shield:0,shieldTime:0,boost:0,slow:0,pulseSlow:0,stun:0,armor:0,cloak:0,rangeFlash:0,input:neutral(),botTurn:0,botThink:0,path:[],pathIndex:0,pathTimer:0,pathTarget:null,skillThink:[0,0,0],botIntent:neutral(),vx:0,vy:0});
+   Object.assign(t,{hp:position?t.maxHp:0,respawn:position?0:1,angle:t.team==='blue'?0:Math.PI,body:t.team==='blue'?0:Math.PI,fireCd:BALANCE.global.respawnFireDelay,dashCd:0,dashTime:0,skillCd:[0,0,0],shield:0,shieldTime:0,boost:0,slow:0,pulseSlow:0,stun:0,armor:0,cloak:0,rangeFlash:0,input:neutral(),botTurn:0,botThink:0,path:[],pathIndex:0,pathTimer:0,pathTarget:null,skillThink:[0,0,0],botIntent:neutral(),vx:0,vy:0});
  }
  startRound(room){
   Object.assign(room,{phase:'playing',remaining:MODES[room.mode].duration,winner:null,score:{blue:0,red:0},bullets:[],mines:[],effects:[],structures:structuresFor(room.mode),minions:[],neutrals:neutralFor(room.mode),wave:0,waveTimer:0});room.round++;
@@ -143,22 +143,32 @@ export class Game{
   const allow=(x,y)=>!worldHit(room,x,y,t.radius)&&![...room.tanks.values()].some(o=>o.id!==t.id&&o.hp>0&&Math.hypot(x-o.x,y-o.y)<t.radius+o.radius-2);
   for(let k=0;k<n;k++){const x=t.x+dx/n,y=t.y+dy/n;if(allow(x,t.y))t.x=x;if(allow(t.x,y))t.y=y}return Math.hypot(t.x-x0,t.y-y0);
  }
- fire(room,t,angle,{damage=TANKS[t.type]?.damage??12,speed=670,life=1.1,radius=3,kind='shell',slow=0,pulseSlow=0,stun=0,piercing=false}={}){
+ fire(room,t,angle,options={}){
   if(room.bullets.length>=1000)return false;
-  const x=t.x+Math.cos(angle)*(t.radius+radius+8),y=t.y+Math.sin(angle)*(t.radius+radius+8);
+  const tankSource=!t.kind,basic=TANKS[t.type]?.basic??BALANCE.tankCommon.basic;
+  const {damage=basic.damage,speed=basic.projectileSpeed,radius=basic.projectileRadius,life=1.1,kind='shell',slow=0,pulseSlow=0,stun=0,piercing=false}=options;
+  const muzzle=t.radius+radius+BALANCE.global.muzzleOffset;
+  const maxTravel=tankSource?Math.max(0,(options.range??(('speed'in options||'life'in options||'radius'in options)?tankRange(t.type,speed,life,radius):basic.range))-muzzle):(options.projectileTravel??speed*life);
+  if(!(maxTravel>0&&speed>0&&SPEED_FACTOR>0))return false;
+  const x=t.x+Math.cos(angle)*muzzle,y=t.y+Math.sin(angle)*muzzle;
   if(!lineOfSight(room,t,{x,y},radius)||wallHit(room,x,y,radius))return false;
-  const tankSource=!t.kind;
-  const maxTravel=tankSource?Math.max(0,tankRange(t.type,speed,life,radius)-(t.radius+radius+8)):speed*life;
-  room.bullets.push({id:randomUUID(),owner:t.id,team:t.team,x,y,tankSource,originX:t.x,originY:t.y,travel:maxTravel,vx:Math.cos(angle)*speed*SPEED_FACTOR,vy:Math.sin(angle)*speed*SPEED_FACTOR,life:life/SPEED_FACTOR,damage,radius,kind,slow,pulseSlow,stun,piercing,hitIds:new Set()});if(tankSource){t.rangeFlash=SHOT_RANGE_FLASH;t.cloak=0}this.effect(room,'shot',x,y,t.team,.15,{angle,projectile:kind});return true;
+  // Range is independent of speed. Lifetime follows the configured distance.
+  room.bullets.push({id:randomUUID(),owner:t.id,team:t.team,x,y,tankSource,originX:t.x,originY:t.y,travel:maxTravel,vx:Math.cos(angle)*speed*SPEED_FACTOR,vy:Math.sin(angle)*speed*SPEED_FACTOR,life:maxTravel/(speed*SPEED_FACTOR)+1e-6,damage,radius,kind,slow,pulseSlow,stun,piercing,hitIds:new Set()});if(tankSource){t.rangeFlash=SHOT_RANGE_FLASH;t.cloak=0}this.effect(room,'shot',x,y,t.team,.15,{angle,projectile:kind});return true;
+ }
+ fireSkill(room,t,angle,skill,kind,extra={}){
+  return this.fire(room,t,angle,{damage:skill.damage,speed:skill.projectileSpeed,radius:skill.projectileRadius,range:skill.range,kind,...extra});
+ }
+ fireUnit(room,t,angle,def,kind){
+  return this.fire(room,t,angle,{damage:def.damage,speed:def.projectileSpeed,radius:def.projectileRadius,projectileTravel:def.projectileTravel,kind});
  }
  damage(room,target,amount,source,slow=0){
   if(target.hp<=0||target.team===source.team)return;
   if((target.kind==='core'||target.kind==='tower')&&!availableStructure(room,target)){this.effect(room,'shield',target.x,target.y,target.team,.3);return}
   const fromTank=source.tankSource??(!source.kind&&TANKS[source.type]!=null);
-  if(target.kind==='tower'&&fromTank&&Math.hypot((source.originX??source.x)-target.x,(source.originY??source.y)-target.y)>attackRange(target)){
+  if(target.kind==='tower'&&BALANCE.tower.immuneOutsideRange&&fromTank&&Math.hypot((source.originX??source.x)-target.x,(source.originY??source.y)-target.y)>attackRange(target)){
     this.effect(room,'immune',target.x,target.y,target.team,.55);return;
   }
-  let value=amount*(!target.kind&&target.armor>0?.65:1);
+  let value=amount*(!target.kind&&target.armor>0?BALANCE.tanks.bulwark.rmb.damageMultiplier:1);
   if(!target.kind&&target.shield>0){const used=Math.min(target.shield,value);target.shield-=used;value-=used;this.effect(room,'shield',target.x,target.y,target.team,.2)}
   target.hp=Math.max(0,target.hp-value);
   if(!target.kind&&slow)target.slow=Math.max(target.slow,slow);
@@ -169,42 +179,43 @@ export class Game{
   if(target.hp===0){
     this.effect(room,'explosion',target.x,target.y,target.team,.7,{size:target.kind?1.8:1});
     if(target.kind){if(target.kind==='core')this.finishRound(room,source.team);else if(target.kind==='neutral')target.respawn=JUNGLE_RESPAWN;return}
-    target.deaths++;target.respawn=3;if(source.team==='blue'||source.team==='red')room.score[source.team]++;const owner=room.tanks.get(source.owner??source.id);if(owner)owner.kills++;
+    target.deaths++;target.respawn=TANKS[target.type].respawn;if(source.team==='blue'||source.team==='red')room.score[source.team]++;const owner=room.tanks.get(source.owner??source.id);if(owner)owner.kills++;
   }
  }
  cast(room,t,index,aim=t.input){
-  if(t.hp<=0||t.stun>0||!Number.isInteger(index)||index<0||index>2||(t.skillCd[index]||0)>0)return false;const def=TANKS[t.type],team=t.team;
+  if(t.hp<=0||t.stun>0||!Number.isInteger(index)||index<0||index>2||(t.skillCd[index]||0)>0)return false;
+  const def=TANKS[t.type],team=t.team,skill=def.skills[index];
   if(t.type==='scout'&&index===1)t.cloak=0;
-  t.skillCd[index]=def.skills[index].cd;
+  t.skillCd[index]=skill.cd;
   if(index===2){
-    if(t.type==='striker'){for(const a of [-.09,.09])this.fire(room,t,t.angle+a,{damage:12,speed:720,kind:'missile',radius:4});}
-    else if(t.type==='bulwark'){t.armor=3;this.effect(room,'shield',t.x,t.y,team,.6)}
-    else if(t.type==='scout'){t.cloak=3;this.effect(room,'cloak',t.x,t.y,team,.4)}
-    else if(t.type==='warden'){for(const o of room.tanks.values())if(o.team===team&&o.hp>0&&dist(o,t)<=145){o.shield=Math.max(o.shield,25);o.shieldTime=Math.max(o.shieldTime,3);this.effect(room,'shield',o.x,o.y,team,.4)}}
-    else if(t.type==='transformer')this.fire(room,t,t.angle,{damage:20,speed:790,kind:'piercing',radius:5,pulseSlow:3,piercing:true});
+    if(t.type==='striker'){for(const a of skill.angles)this.fireSkill(room,t,t.angle+a,skill,'missile')}
+    else if(t.type==='bulwark'){t.armor=skill.duration;this.effect(room,'shield',t.x,t.y,team,.6)}
+    else if(t.type==='scout'){t.cloak=skill.duration;this.effect(room,'cloak',t.x,t.y,team,.4)}
+    else if(t.type==='warden'){for(const o of room.tanks.values())if(o.team===team&&o.hp>0&&dist(o,t)<=skill.radius){o.shield=Math.max(o.shield,skill.shield);o.shieldTime=Math.max(o.shieldTime,skill.duration);this.effect(room,'shield',o.x,o.y,team,.4)}}
+    else if(t.type==='transformer')this.fireSkill(room,t,t.angle,skill,'piercing',{pulseSlow:skill.slowDuration,piercing:skill.piercing});
     return true;
   }
   if(t.type==='transformer'){
-    if(index===1)this.fire(room,t,t.angle,{damage:30,speed:810,kind:'energy',radius:6,stun:1});
+    if(index===1)this.fireSkill(room,t,t.angle,skill,'energy',{stun:skill.stunDuration});
     else{
-      const range=tankRange(t.type),dx=Number.isFinite(aim?.aimX)?clamp(aim.aimX,-1e6,1e6)-t.x:Math.cos(t.angle)*range,dy=Number.isFinite(aim?.aimY)?clamp(aim.aimY,-1e6,1e6)-t.y:Math.sin(t.angle)*range;
+      const range=skill.castRange??tankRange(t.type),dx=Number.isFinite(aim?.aimX)?clamp(aim.aimX,-1e6,1e6)-t.x:Math.cos(t.angle)*range,dy=Number.isFinite(aim?.aimY)?clamp(aim.aimY,-1e6,1e6)-t.y:Math.sin(t.angle)*range;
       const factor=Math.min(1,range/(Math.hypot(dx,dy)||1)),x=clamp(t.x+dx*factor,0,room.width),y=clamp(t.y+dy*factor,0,room.height);
       t.rangeFlash=SHOT_RANGE_FLASH;t.cloak=0;
-      this.effect(room,'orbital',x,y,team,.65,{size:85});
-      for(const o of enemiesOf(room,t)){if(room.phase!=='playing')break;if(Math.hypot(o.x-x,o.y-y)<=85)this.damage(room,o,40,t)}
+      this.effect(room,'orbital',x,y,team,.65,{size:skill.radius});
+      for(const o of enemiesOf(room,t)){if(room.phase!=='playing')break;if(Math.hypot(o.x-x,o.y-y)<=skill.radius)this.damage(room,o,skill.damage,t)}
     }
   }else if(t.type==='striker'){
-    if(index===0){for(const a of [-.20,0,.20])this.fire(room,t,t.angle+a,{damage:7.5,speed:730,kind:'plasma'});this.effect(room,'salvo',t.x,t.y,team,.38)}
-    else{t.boost=3;this.effect(room,'boost',t.x,t.y,team,.8)}
+    if(index===0){for(const a of skill.angles)this.fireSkill(room,t,t.angle+a,skill,'plasma');this.effect(room,'salvo',t.x,t.y,team,.38)}
+    else{t.boost=skill.duration;this.effect(room,'boost',t.x,t.y,team,.8)}
   }else if(t.type==='bulwark'){
-    if(index===0){t.shield=55;t.shieldTime=4;this.effect(room,'shield',t.x,t.y,team,.6)}
-    else{this.effect(room,'shock',t.x,t.y,team,.5,{size:120});for(const o of enemiesOf(room,t))if(dist(t,o)<120&&lineOfSight(room,t,o))this.damage(room,o,13,t,1.4)}
+    if(index===0){t.shield=skill.shield;t.shieldTime=skill.duration;this.effect(room,'shield',t.x,t.y,team,.6)}
+    else{this.effect(room,'shock',t.x,t.y,team,.5,{size:skill.radius});for(const o of enemiesOf(room,t))if(dist(t,o)<skill.radius&&lineOfSight(room,t,o))this.damage(room,o,skill.damage,t,skill.slowDuration)}
   }else if(t.type==='scout'){
-    if(index===0){this.effect(room,'dash',t.x,t.y,team,.48);this.move(room,t,Math.cos(t.angle)*135*SPEED_FACTOR,Math.sin(t.angle)*135*SPEED_FACTOR);this.effect(room,'dash',t.x,t.y,team,.48)}
-    else if(room.mines.length<64){room.mines.push({id:randomUUID(),owner:t.id,team,x:t.x,y:t.y,tankSource:true,originX:t.x,originY:t.y,life:12,arm:.6,radius:50});this.effect(room,'mine',t.x,t.y,team,.4)}
+    if(index===0){this.effect(room,'dash',t.x,t.y,team,.48);this.move(room,t,Math.cos(t.angle)*skill.distance,Math.sin(t.angle)*skill.distance);this.effect(room,'dash',t.x,t.y,team,.48)}
+    else if(room.mines.length<skill.maxActive){room.mines.push({id:randomUUID(),owner:t.id,team,x:t.x,y:t.y,tankSource:true,originX:t.x,originY:t.y,life:skill.lifetime,arm:skill.armDelay,radius:skill.triggerRadius});this.effect(room,'mine',t.x,t.y,team,.4)}
   }else if(t.type==='warden'){
-    if(index===0){this.effect(room,'heal',t.x,t.y,team,.65,{size:145});for(const o of room.tanks.values())if(o.team===team&&o.hp>0&&dist(o,t)<=145)o.hp=Math.min(o.maxHp,o.hp+27)}
-    else this.fire(room,t,t.angle,{damage:15.5,speed:860,kind:'frost',slow:2,life:1.15});
+    if(index===0){this.effect(room,'heal',t.x,t.y,team,.65,{size:skill.radius});for(const o of room.tanks.values())if(o.team===team&&o.hp>0&&dist(o,t)<=skill.radius)o.hp=Math.min(o.maxHp,o.hp+skill.heal)}
+    else this.fireSkill(room,t,t.angle,skill,'frost',{slow:skill.slowDuration});
   }
   return true;
  }
@@ -224,7 +235,7 @@ export class Game{
     const local=closest(visible([...troops,...structures]));
     const target=threat??local??(room.mode==='siege'?closest(structures)??closest(troops):null)??closest(hostile);
     if(!target){t.botIntent=neutral(t.angle);t.path=[];return t.botIntent}
-    const d=dist(t,target),canSee=lineOfSight(room,t,target),fireRange=Math.min(cfg.range,tankRange(t.type),target.kind==='tower'?TOWER_RANGE:Infinity);
+    const d=dist(t,target),canSee=lineOfSight(room,t,target),fireRange=Math.min(cfg.range,tankRange(t.type),target.kind==='tower'&&BALANCE.tower.immuneOutsideRange?attackRange(target):Infinity);
     let error=(Math.random()-.5)*cfg.aimError;
     if(Math.abs(error)<cfg.minError)error=(error<0?-1:1)*cfg.minError;
     const aim=angleLead(t,target,cfg.lead)+error;
@@ -235,11 +246,13 @@ export class Game{
         t.path=findPath(room,t,target,t.radius);t.pathIndex=0;t.pathTimer=elite?.75:1.5;t.pathTarget={x:target.x,y:target.y};
       }
     }else{t.path=[];t.pathIndex=0;t.pathTarget=null}
-    const needHeal=[...room.tanks.values()].some(o=>o.team===t.team&&o.hp>0&&o.hp<o.maxHp-18&&dist(t,o)<=145);
+    const warden=BALANCE.tanks.warden,needSupport=radius=>[...room.tanks.values()].some(o=>o.team===t.team&&o.hp>0&&o.hp<o.maxHp-Math.min(18,warden.q.heal)&&dist(t,o)<=radius);
+    const needHeal=needSupport(warden.q.radius),needShield=needSupport(warden.rmb.radius);
+    const def=TANKS[t.type],skillInRange=index=>canSee&&d<Math.min(fireRange,def.skills[index].range??def.skills[index].castRange??Infinity);
     const relevant=[
-      t.type==='warden'?needHeal:t.type==='bulwark'?!!threat&&d<330:t.type==='scout'?d>155&&d<480&&!retreat:canSee&&d<fireRange,
-      t.type==='bulwark'?d<118:t.type==='scout'?!!threat&&d<150:canSee&&d<fireRange,
-      t.type==='warden'?needHeal:t.type==='bulwark'?!!threat&&d<330:t.type==='scout'?!!threat&&d<220:canSee&&d<fireRange
+      t.type==='warden'?needHeal:t.type==='bulwark'?!!threat&&d<330:t.type==='scout'?d>155&&d<480&&!retreat:skillInRange(0),
+      t.type==='bulwark'?d<BALANCE.tanks.bulwark.e.radius-2:t.type==='scout'?!!threat&&d<150:skillInRange(1),
+      t.type==='warden'?needShield:t.type==='bulwark'?!!threat&&d<330:t.type==='scout'?!!threat&&d<220:skillInRange(2)
     ];
     const use=[false,false,false];
     for(let i=0;i<3;i++){
@@ -255,7 +268,9 @@ export class Game{
   const next=t.path[t.pathIndex];let x,y;
   if(next){const b=angleTo(t,next);x=Math.cos(b);y=Math.sin(b)}
   else{
-    const desired=elite?(target.kind==='tower'?240:target.kind==='core'?310:290):target.kind?200:room.difficulty==='easy'?125:190;
+    const nominal=elite?(target.kind==='tower'?240:target.kind==='core'?310:290):target.kind?200:room.difficulty==='easy'?125:190;
+    const maxReach=Math.min(tankRange(t.type),cfg.range,target.kind==='tower'&&BALANCE.tower.immuneOutsideRange?attackRange(target):Infinity);
+    const desired=Math.min(nominal,Math.max(0,maxReach-40-(target.kind==='tower'?15:0)));
     const approach=i.retreat?-1:d>desired+35?1:d<desired-50?-.72:0;
     const strafe=Math.sin(t.botTurn*1.9+(t.id.charCodeAt(0)%7))*cfg.strafe;
     x=Math.cos(a)*approach-Math.sin(a)*strafe;y=Math.sin(a)*approach+Math.cos(a)*strafe;
@@ -263,8 +278,8 @@ export class Game{
       // Evade a projectile on a collision course and avoid unsupported tower dives.
       const incoming=room.bullets.find(b=>b.team!==t.team&&dist(t,b)<250&&((t.x-b.x)*b.vx+(t.y-b.y)*b.vy)>0&&Math.abs((t.x-b.x)*b.vy-(t.y-b.y)*b.vx)/(Math.hypot(b.vx,b.vy)||1)<t.radius+24);
       if(incoming){const n=Math.hypot(incoming.vx,incoming.vy)||1,side=(t.x-incoming.x)*incoming.vy-(t.y-incoming.y)*incoming.vx>0?1:-1;x=incoming.vy/n*side;y=-incoming.vx/n*side}
-      const tower=room.structures.find(s=>s.team!==t.team&&s.hp>0&&dist(t,s)<300);
-      if(tower&&tower.id!==target.id&&!room.minions.some(m=>m.team===t.team&&m.hp>0&&dist(m,tower)<300)){const back=angleTo(t,tower);x=-Math.cos(back);y=-Math.sin(back)}
+      const tower=room.structures.find(s=>s.team!==t.team&&s.hp>0&&dist(t,s)<attackRange(s)+5);
+      if(tower&&tower.id!==target.id&&!room.minions.some(m=>m.team===t.team&&m.hp>0&&dist(m,tower)<attackRange(tower)+5)){const back=angleTo(t,tower);x=-Math.cos(back);y=-Math.sin(back)}
     }
     if(worldHit(room,t.x+x*45,t.y+y*45,t.radius)){x=-Math.sin(a);y=Math.cos(a);if(worldHit(room,t.x+x*45,t.y+y*45,t.radius)){x=-x;y=-y}}
   }
@@ -276,30 +291,31 @@ export class Game{
     const path=team==='blue'?points:[...points].reverse(),[x,y]=path[0],[nx,ny]=path[1],a=Math.atan2(ny-y,nx-x);
     for(let j=0;j<WAVE_SIZE&&room.minions.length<MAX_MINIONS;j++){
       // Five units in each lane per team, split into a compact staggered formation.
-      const forward=90+(j%3)*35,side=(Math.floor(j/3)-.5)*35,heavy=j===4,hp=heavy?110:65;
-      room.minions.push({id:randomUUID(),team,kind:'minion',lane,type:heavy?'heavy':'light',x:x+Math.cos(a)*forward-Math.sin(a)*side,y:y+Math.sin(a)*forward+Math.cos(a)*side,angle:a,radius:heavy?14:10,hp,maxHp:hp,path,pathIndex:1,fireCd:j*.15,vx:0,vy:0,age:0});
+      const forward=90+(j%3)*35,side=(Math.floor(j/3)-.5)*35,heavy=j===WAVE_SIZE-1,def=BALANCE.minion[heavy?'heavy':'light'],hp=def.hp;
+      room.minions.push({id:randomUUID(),team,kind:'minion',lane,type:heavy?'heavy':'light',x:x+Math.cos(a)*forward-Math.sin(a)*side,y:y+Math.sin(a)*forward+Math.cos(a)*side,angle:a,radius:def.radius,hp,maxHp:hp,path,pathIndex:1,fireCd:j*.15,vx:0,vy:0,age:0});
     }
   }
  }
  updateUnits(room,dt){
   if(room.mode!=='siege')return;
-  room.waveTimer-=dt;room.minions=room.minions.filter(m=>m.hp>0&&(m.age+=dt)<112);if(room.waveTimer<=0)this.spawnWave(room);
+  room.waveTimer-=dt;room.minions=room.minions.filter(m=>m.hp>0&&(m.age+=dt)<BALANCE.minion.lifetime);if(room.waveTimer<=0)this.spawnWave(room);
   const tanks=[...room.tanks.values()],minions=room.minions;
   for(const m of minions){
     m.fireCd=Math.max(0,m.fireCd-dt);m.stun=Math.max(0,(m.stun||0)-dt);m.pulseSlow=Math.max(0,(m.pulseSlow||0)-dt);if(m.stun>0){m.vx=m.vy=0;continue}
     const targets=[...minions.filter(o=>o.team!==m.team),...tanks.filter(o=>o.team!==m.team&&!o.cloak),...room.structures.filter(o=>o.team!==m.team&&availableStructure(room,o))];
     const target=targets.filter(o=>o.hp>0&&dist(m,o)<attackRange(m)+o.radius&&lineOfSight(room,m,o)).sort((a,b)=>(dist(m,a)+(a.kind==='minion'?0:40))-(dist(m,b)+(b.kind==='minion'?0:40)))[0];
-    if(target){m.angle=angleTo(m,target);m.vx=m.vy=0;if(m.fireCd===0){this.fire(room,m,m.angle,{damage:m.type==='heavy'?14:8,speed:500,life:.58,kind:'minion',radius:2.4});m.fireCd=m.type==='heavy'?1.3:.95}continue}
+    const def={...BALANCE.minion,...BALANCE.minion[m.type]};
+    if(target){m.angle=angleTo(m,target);m.vx=m.vy=0;if(m.fireCd===0){this.fireUnit(room,m,m.angle,def,'minion');m.fireCd=def.cooldown}continue}
     const waypoint=m.path[m.pathIndex];if(!waypoint)continue;
     const p={x:waypoint[0],y:waypoint[1]},d=dist(m,p);if(d<10){m.pathIndex++;continue}
-    m.angle=angleTo(m,p);const speed=(m.type==='heavy'?108:125)*SPEED_FACTOR*(m.pulseSlow>0?.75:1),travel=Math.min(d,speed*dt);m.vx=Math.cos(m.angle)*speed;m.vy=Math.sin(m.angle)*speed;
+    m.angle=angleTo(m,p);const speed=def.speed*(m.pulseSlow>0?BALANCE.tanks.transformer.rmb.slowMultiplier:1),travel=Math.min(d,speed*dt);m.vx=Math.cos(m.angle)*speed;m.vy=Math.sin(m.angle)*speed;
     m.x+=Math.cos(m.angle)*travel;m.y+=Math.sin(m.angle)*travel;
   }
   for(const n of room.neutrals){
-    if(n.hp<=0){n.respawn-=dt;if(n.respawn<=0){n.hp=n.maxHp;n.x=n.homeX;n.y=n.homeY;n.fireCd=1;n.stun=n.pulseSlow=0}continue}
+    if(n.hp<=0){n.respawn-=dt;if(n.respawn<=0){n.hp=n.maxHp;n.x=n.homeX;n.y=n.homeY;n.fireCd=BALANCE.neutral.respawnFireDelay;n.stun=n.pulseSlow=0}continue}
     n.fireCd=Math.max(0,n.fireCd-dt);n.stun=Math.max(0,(n.stun||0)-dt);n.pulseSlow=Math.max(0,(n.pulseSlow||0)-dt);if(n.stun>0)continue;
     const target=tanks.filter(t=>t.hp>0&&!t.cloak&&dist(t,n)<attackRange(n)&&lineOfSight(room,t,n)).sort((a,b)=>dist(a,n)-dist(b,n))[0];
-    if(target&&n.fireCd===0){n.angle=angleTo(n,target);this.fire(room,n,n.angle,{damage:9,speed:475,life:.5,radius:3,kind:'neutral'});n.fireCd=1.2}
+    if(target&&n.fireCd===0){n.angle=angleTo(n,target);this.fireUnit(room,n,n.angle,BALANCE.neutral,'neutral');n.fireCd=BALANCE.neutral.cooldown}
   }
  }
  updateStructures(room,dt){
@@ -308,7 +324,7 @@ export class Game{
    const inRange=t=>t.team!==s.team&&t.hp>0&&!t.cloak&&dist(t,s)<=attackRange(s)&&lineOfSight(room,s,t);
    // Towers prefer incoming minions, enabling tank teams to push a lane behind them.
    const target=room.minions.filter(inRange).sort((a,b)=>dist(a,s)-dist(b,s))[0]??[...room.tanks.values()].filter(inRange).sort((a,b)=>dist(a,s)-dist(b,s))[0];
-   if(target){this.fire(room,s,angleTo(s,target),{damage:s.kind==='core'?23:20,speed:580,radius:4,kind:'tower',life:.85});s.fireCd=.95}
+   if(target){const def=BALANCE[s.kind];this.fireUnit(room,s,angleTo(s,target),def,'tower');s.fireCd=def.cooldown}
   }
  }
  step(dt=1/TICK_RATE,now=Date.now()){
@@ -323,11 +339,11 @@ export class Game{
     if(t.shieldTime===0)t.shield=0;t.skillCd=t.skillCd.map(cd=>Math.max(0,cd-dt));t.angle=i.angle;
     if(t.stun>0){t.vx=t.vy=0;t.dashTime=0;continue}
     if(i.q)this.cast(room,t,0,i);if(i.e)this.cast(room,t,1,i);if(i.r)this.cast(room,t,2,i);
-    if(i.dash&&t.dashCd===0&&(i.x||i.y)){t.dashCd=5;t.dashTime=.16;this.effect(room,'dash',t.x,t.y,t.team,.3)}
-    const speed=def.speed*(t.dashTime?2.6:1)*(t.boost?1.15:1)*(t.slow?.6:t.pulseSlow>0?.75:1),ox=t.x,oy=t.y;
+    if(i.dash&&t.dashCd===0&&(i.x||i.y)){t.dashCd=def.dash.cooldown;t.dashTime=def.dash.duration;this.effect(room,'dash',t.x,t.y,t.team,.3)}
+    const speed=def.speed*(t.dashTime?def.dash.speedMultiplier:1)*(t.boost?BALANCE.tanks.striker.e.speedMultiplier:1)*(t.slow?def.slowMultiplier:t.pulseSlow>0?BALANCE.tanks.transformer.rmb.slowMultiplier:1),ox=t.x,oy=t.y;
     if(i.x||i.y){t.body=Math.atan2(i.y,i.x);this.move(room,t,i.x*speed*dt,i.y*speed*dt)}
     t.vx=(t.x-ox)/dt;t.vy=(t.y-oy)/dt;
-    if(i.fire&&t.fireCd===0){this.fire(room,t,t.angle);t.fireCd=def.cooldown*(t.boost?.6:1)}
+    if(i.fire&&t.fireCd===0){this.fire(room,t,t.angle);t.fireCd=def.cooldown*(t.boost?BALANCE.tanks.striker.e.fireCooldownMultiplier:1)}
    }
    this.updateUnits(room,dt);this.updateStructures(room,dt);
    const remaining=[],targets=[...room.structures,...room.tanks.values(),...room.minions,...room.neutrals];
@@ -353,7 +369,7 @@ export class Game{
    room.mines=room.mines.filter(m=>{
      m.life-=dt;m.arm-=dt;if(m.life<=0||room.phase!=='playing')return false;
      const target=targets.find(t=>t.hp>0&&t.team!==m.team&&dist(t,m)<m.radius);
-     if(m.arm<=0&&target){this.effect(room,'shock',m.x,m.y,m.team,.45,{size:68});for(const t of targets)if(t.team!==m.team&&dist(m,t)<68)this.damage(room,t,16,m,1);return false}
+     if(m.arm<=0&&target){const skill=BALANCE.tanks.scout.e;this.effect(room,'shock',m.x,m.y,m.team,.45,{size:skill.radius});for(const t of targets)if(t.team!==m.team&&dist(m,t)<skill.radius)this.damage(room,t,skill.damage,m,skill.slowDuration);return false}
      return true;
    });
    if(room.phase!=='playing')continue;

@@ -1,4 +1,4 @@
-# Ironburst Arena — v0.6.0
+# Ironburst Arena — v0.6.1
 
 Original browser-based 2D tactical tank game for private local/LAN play. Original procedural artwork, tank designs, skill names, maps and synthesized arcade audio; no third-party game assets or runtime network assets.
 
@@ -20,6 +20,46 @@ Stop with `docker compose down`. View logs: `docker compose logs -f game`.
 - Create a Co-op, Deathmatch or Siege room, then invite friends via its six-character code or the LAN room list. Each room accepts at most 10 humans plus up to 10 bots. Solo is single-player only.
 - If port 8080 is taken, copy `.env.example` to `.env`, change `HOST_PORT`, and restart Compose. If only the host should connect, set `HOST_BIND=127.0.0.1`. `run-lan.ps1` explicitly enables LAN and uses `HOST_PORT` from the PowerShell environment (defaults to 8080).
 - Room codes are identifiers, **not authentication**. Do not expose this prototype to the public Internet; restrict firewall rules to trusted devices/networks. A private VPN may be considered later for friends outside the LAN.
+
+## v0.6.1 — Edit game balance in one file
+
+Open **`public/balance.js`**. This is the sole editable gameplay balance configuration; both the server simulation and client import it. All default combat values remain those of v0.6.0. The map geometry and non-balance rendering/network constants remain in their own modules.
+
+| Group | Settings |
+|---|---|
+| `global` | Projectile speed multiplier, muzzle offset, contextual range display |
+| `tankCommon` | Shared default HP, movement speed, circular hitbox radius, respawn, normal shot, dash, slow multiplier and global tank modifiers |
+| `tanks.<class>` | HP, movement speed, hitbox radius, individual normal shot and Q/E/RMB skill values |
+| `tower` | Outer/inner HP, hitbox, firing range, damage, cooldown, projectile speed/travel, outside-range immunity |
+| `core` | Base HP, hitbox, firing range, damage and cooldown |
+| `minion` | Wave size/interval, lifetime, light/heavy stats, attacks |
+| `neutral` | Jungle camp HP, hitbox, attack and respawn (no separate boss currently exists) |
+| `modes`, `bots` | Round timings, score targets, bot counts and difficulty parameters |
+
+Example — edit only the Transformer section:
+
+```js
+transformer: {
+  hp: 105, speed: 117, radius: 21,
+  basic: { damage: 10, cooldown: 0.5, range: 538.3 },
+  q: { cooldown: 14, damage: 40, radius: 85, castRange: null },
+  e: { cooldown: 8, damage: 30, projectileSpeed: 810, projectileRadius: 6, range: 648.2, stunDuration: 1 },
+  rmb: { cooldown: 6, damage: 20, projectileSpeed: 790, projectileRadius: 5, range: 632.1, slowDuration: 3, slowMultiplier: 0.75, piercing: true },
+}
+```
+
+- HP/damage are hit points; distances are map units; movement speed is units/second; cooldowns and status durations are seconds. Smaller cooldown = faster fire (shots/s = 1 / cooldown). The shared projectile speed factor multiplies nominal projectile speeds (default 0.6).
+- `radius` on a unit is the circular hitbox radius: area = π × radius². It also controls tank/structure collision and rendered size. `projectileRadius` controls the bullet collision radius. Skill `radius` controls AoE, not the tank hitbox.
+- Normal attack and projectile skill ranges are independently adjustable, measured from the tank center, and no longer depend on projectile speed. Projectile lifetime adjusts automatically to preserve configured travel. Neutral/tower/minion `range` controls target acquisition; `projectileTravel` controls travel from the muzzle.
+- `castRange: null` makes Transformer Q inherit its normal attack range. Set a number for a separate cast range. A 0.75 slow multiplier means 25% movement reduction.
+- Common defaults are inherited unless overridden by a tank. To adjust ALL tanks together, use `tankCommon.movementSpeedMultiplier`, `fireCooldownMultiplier`, or `hitboxRadiusMultiplier`. Keep speed, size, multipliers and ranges valid and positive; cooldowns should be positive.
+- Skill descriptions, attack-radius rendering and authoritative hit detection use the shared configuration. Changes require a server restart and browser reload, not a hot reload. Docker copies the file via the existing public-directory COPY:
+
+```powershell
+docker compose up -d --build
+```
+
+For development, restart `npm start`. Run `npm test` to check the original default balance; some regression tests intentionally assert the v0.6 default numbers, so custom balance values may require updating those assertions.
 
 ## v0.6.0 — Transformer, contextual ranges and slower combat
 
@@ -103,7 +143,8 @@ Open http://localhost:8080. The process listens on 0.0.0.0 by default; restrict 
 
 ```text
 public/index.html, style.css   Fixed-screen lobby, game HUD and controls
-public/config.js              Shared original tanks, abilities, arenas and rules
+public/balance.js             Editable gameplay balance (shared by server and client)
+public/config.js              Shared tank metadata, derived descriptions, arenas and rules
 public/app.js                 Input, room discovery and SSE client
 public/camera.js              World/screen transform, clamping and interpolation
 public/render.js              Original Canvas tank, terrain and combat effects

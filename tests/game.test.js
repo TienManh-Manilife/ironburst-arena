@@ -165,7 +165,7 @@ test('LAN room discovery and all client modules are served by HTTP',async()=>{
  const {server,shutdown}=createServer();await new Promise(r=>server.listen(0,'0.0.0.0',r));
  const base='http://127.0.0.1:'+server.address().port;
  try{
-  for(const path of ['/','/app.js','/config.js','/camera.js','/render.js','/audio.js','/style.css']){const r=await fetch(base+path);assert.equal(r.status,200);assert.ok((await r.text()).length>100)}
+  for(const path of ['/','/app.js','/balance.js','/config.js','/camera.js','/render.js','/audio.js','/style.css']){const r=await fetch(base+path);assert.equal(r.status,200);assert.ok((await r.text()).length>100)}
   const join=await (await fetch(base+'/api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'siege',botCount:6,difficulty:'hard'})})).json();
   const list=await (await fetch(base+'/api/rooms')).json();assert.equal(list.rooms[0].code,join.code);
   assert.equal(list.rooms[0].difficulty,'hard');assert.equal(list.rooms[0].botCount,6);assert.ok(!Object.hasOwn(list.rooms[0],'token'));
@@ -353,4 +353,61 @@ test('new legacy right-click skills have real gameplay effects',()=>{
   if(type==='scout'){assert.equal(t.cloak,3);g.fire(r,t,0);assert.equal(t.cloak,0)}
   if(type==='warden'){assert.equal(ally.shield,25);assert.equal(t.shield,25)}
  }
+});
+
+import {BALANCE} from '../public/balance.js';
+import {mkdtemp, mkdir, copyFile, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+test('editing only balance.js changes authoritative combat, hitboxes, unit stats and UI descriptions',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'ironburst-balance-'));
+ try{
+  await mkdir(join(root,'public'));await mkdir(join(root,'server'));
+  await writeFile(join(root,'package.json'),'{"type":"module"}');
+  for(const file of ['public/config.js','server/game.js'])await copyFile(new URL('../'+file,import.meta.url),join(root,file));
+  const cfg=structuredClone(BALANCE),tr=cfg.tanks.transformer;
+  Object.assign(cfg.tankCommon,{hitboxRadiusMultiplier:1.5,fireCooldownMultiplier:.5,movementSpeedMultiplier:2,respawn:9});
+  Object.assign(tr,{hp:233,speed:80,radius:20});
+  Object.assign(tr.basic,{damage:17,cooldown:.8,range:300,projectileSpeed:600});
+  Object.assign(tr.q,{damage:51,radius:60,castRange:180,cooldown:2});
+  Object.assign(tr.e,{damage:43,stunDuration:2,range:400});
+  Object.assign(tr.rmb,{damage:24,slowDuration:5,slowMultiplier:.5,range:420});
+  Object.assign(cfg.tower,{outerHp:999,innerHp:1111,radius:31,range:200,damage:31,cooldown:1.5});
+  Object.assign(cfg.core,{hp:4444,radius:70});
+  Object.assign(cfg.minion.light,{hp:89,radius:12,speed:44,damage:21,cooldown:2});
+  Object.assign(cfg.minion,{waveSize:3,range:123});
+  Object.assign(cfg.neutral,{hp:333,radius:24,range:210,damage:19,cooldown:2,respawn:12});
+  await writeFile(join(root,'public/balance.js'),'export const BALANCE='+JSON.stringify(cfg)+';');
+  const {Game:CustomGame}=await import(pathToFileURL(join(root,'server/game.js')).href);
+  const {TANKS:types,attackRange:range}=await import(pathToFileURL(join(root,'public/config.js')).href);
+  const g=new CustomGame(),a=g.join({mode:'pvp',type:'transformer'}),b=g.join({code:a.code,type:'transformer'});
+  const {room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+  assert.equal(t.hp,233);assert.equal(t.radius,30);assert.equal(types.transformer.speed,160);
+  assert.equal(types.transformer.cooldown,.4);assert.match(types.transformer.skills[0].desc,/51 sát thương/);
+  assert.match(types.transformer.skills[2].desc,/50% trong 5 giây/);
+  r.walls=[];Object.assign(t,{x:400,y:400,angle:0,fireCd:0});Object.assign(enemy,{x:580,y:430});
+  g.input(a.token,{x:1,fire:true,angle:0});g.step(.1);
+  assert.equal(t.x,416);assert.equal(t.fireCd,.4);
+  const shot=r.bullets[0];assert.equal(shot.damage,17);assert.equal(shot.vx,360);assert.equal(range(t),300);
+  g.input(a.token,{});for(let i=0;i<20;i++)g.step();
+  assert.equal(enemy.hp,233-17); // center offset 30: hits enlarged hitbox, misses old hitbox
+  assert.ok(g.cast(r,t,0,{aimX:2000,aimY:400}));assert.equal(t.skillCd[0],2);
+  const orbital=r.effects.find(e=>e.kind==='orbital');assert.equal(orbital.x,t.x+180);assert.equal(orbital.size,60);
+  assert.equal(enemy.hp,233-17-51);
+  g.cast(r,t,1);assert.equal(r.bullets.at(-1).damage,43);assert.equal(r.bullets.at(-1).stun,2);
+  g.cast(r,t,2);assert.equal(r.bullets.at(-1).damage,24);assert.equal(r.bullets.at(-1).pulseSlow,5);
+  g.damage(r,enemy,1000,t);assert.equal(enemy.respawn,9);
+  const s=g.join({mode:'siege',botCount:1}),room=g.session(s.token).room;
+  const tower=room.structures.find(s=>s.tier==='outer'),inner=room.structures.find(s=>s.tier==='inner'),core=room.structures.find(s=>s.kind==='core'),m=room.minions[0],n=room.neutrals[0];
+  assert.deepEqual([tower.hp,inner.hp,core.hp,tower.radius,core.radius,range(tower)],[999,1111,4444,31,70,200]);
+  assert.deepEqual([room.minions.length,m.hp,m.radius,range(m),n.hp,n.radius,range(n)],[18,89,12,123,333,24,210]);
+  const pilot=g.session(s.token).t;room.minions=[];room.walls=[];room.structures=[tower];room.neutrals=[];
+  tower.team=pilot.team==='blue'?'red':'blue';Object.assign(pilot,{x:tower.x+210,y:tower.y});
+  g.updateStructures(room,.1);assert.equal(room.bullets.length,0);g.damage(room,tower,20,pilot);assert.equal(tower.hp,999);
+  pilot.x=tower.x+180;g.updateStructures(room,.1);assert.equal(room.bullets.at(-1).damage,31);assert.equal(tower.fireCd,1.5);
+  room.structures=[];room.neutrals=[n];room.bullets=[];Object.assign(pilot,{x:n.x+190,y:n.y});g.updateUnits(room,.1);
+  assert.equal(room.bullets.at(-1).damage,19);assert.equal(n.fireCd,2);g.damage(room,n,1000,pilot);assert.equal(n.respawn,12);
+ }finally{await rm(root,{recursive:true,force:true})}
 });

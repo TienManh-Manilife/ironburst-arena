@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Game,TICK_RATE } from './game.js';
 const PUBLIC=new URL('../public/',import.meta.url);
-const assets={'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/config.js':['config.js','text/javascript; charset=utf-8'],'/camera.js':['camera.js','text/javascript; charset=utf-8'],'/render.js':['render.js','text/javascript; charset=utf-8'],'/audio.js':['audio.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
+const assets={'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/balance.js':['balance.js','text/javascript; charset=utf-8'],'/config.js':['config.js','text/javascript; charset=utf-8'],'/camera.js':['camera.js','text/javascript; charset=utf-8'],'/render.js':['render.js','text/javascript; charset=utf-8'],'/audio.js':['audio.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
 const json=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data))};
 async function body(req){
   let text='';for await(const chunk of req){text+=chunk;if(text.length>4096)throw Error('Request too large')}
@@ -16,7 +16,7 @@ export function createServer(){
       const url=new URL(req.url,'http://localhost');
       res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
       res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
-      if(req.method==='GET'&&url.pathname==='/health')return json(res,200,{ok:true,rooms:game.rooms.size,version:'0.6.0'});
+      if(req.method==='GET'&&url.pathname==='/health')return json(res,200,{ok:true,rooms:game.rooms.size,version:'0.6.1'});
       if(req.method==='GET'&&url.pathname==='/api/rooms')return json(res,200,{rooms:game.roomsList()});
       if(req.method==='GET'&&Object.hasOwn(assets,url.pathname)){const [file,mime]=assets[url.pathname];res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-cache'});return res.end(await readFile(new URL(file,PUBLIC)))}
       if(req.method==='POST'&&url.pathname==='/api/join'){
