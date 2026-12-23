@@ -211,19 +211,21 @@ export class Game{
   }else if(t.type==='trickster'){
     if(index===0){
       this.effect(room,'blink',t.x,t.y,team,.25);
-      const dx=Math.cos(t.angle)*skill.distance,dy=Math.sin(t.angle)*skill.distance,steps=Math.max(1,Math.ceil(skill.distance/8)),hitIds=new Set();
+      const originX=t.x,originY=t.y,dx=Math.cos(t.angle)*skill.distance,dy=Math.sin(t.angle)*skill.distance,steps=Math.max(1,Math.ceil(skill.distance/8)),hitIds=new Set();
       for(let step=0;step<steps;step++){
-        const ax=t.x,ay=t.y;this.move(room,t,dx/steps,dy/steps);const bx=t.x,by=t.y;
-        if(Math.hypot(bx-ax,by-ay)<1e-6)break;
+        const ax=t.x,ay=t.y,bx=ax+dx/steps,by=ay+dy/steps;
+        // Lunge passes through tanks (piercing), but still stops at walls and structures.
+        if(worldHit(room,bx,by,t.radius))break;
+        t.x=bx;t.y=by;
         for(const target of enemiesOf(room,t)){
           if(hitIds.has(target.id)||target.hp<=0)continue;
           const sx=bx-ax,sy=by-ay,len2=sx*sx+sy*sy,u=len2?clamp(((target.x-ax)*sx+(target.y-ay)*sy)/len2,0,1):0;
-          if(Math.hypot(target.x-(ax+u*sx),target.y-(ay+u*sy))<=t.radius+target.radius){hitIds.add(target.id);this.damage(room,target,skill.damage,{id:t.id,owner:t.id,team:t.team,tankSource:true,originX:t.x,originY:t.y})}
+          if(Math.hypot(target.x-(ax+u*sx),target.y-(ay+u*sy))<=t.radius+target.radius){hitIds.add(target.id);this.damage(room,target,skill.damage,{id:t.id,owner:t.id,team:t.team,tankSource:true,originX,originY})}
         }
       }
-      t.cloak=skill.stealthDuration;this.effect(room,'stealth',t.x,t.y,team,.45);
+      t.cloak=skill.stealthDuration;
     }
-    else if(index===1){const x=t.x-Math.cos(t.angle)*34,y=t.y-Math.sin(t.angle)*34;room.decoys.push({id:randomUUID(),kind:'decoy',owner:t.id,team,x,y,angle:t.angle,hp:skill.hp,maxHp:skill.hp,life:skill.duration,radius:t.radius});t.cloak=skill.stealthDuration;this.effect(room,'decoy',x,y,team,.5);this.effect(room,'stealth',t.x,t.y,team,.45)}
+    else if(index===1){const x=t.x-Math.cos(t.angle)*34,y=t.y-Math.sin(t.angle)*34;room.decoys.push({id:randomUUID(),kind:'decoy',owner:t.id,team,x,y,angle:t.angle,hp:skill.hp,maxHp:skill.hp,life:skill.duration,radius:t.radius});t.cloak=skill.stealthDuration;this.effect(room,'decoy',x,y,team,.5)}
     else{t.phase=skill.duration;this.effect(room,'phase',t.x,t.y,team,.5)}
   }else if(t.type==='transformer'){
     if(index===1)this.fireSkill(room,t,t.angle,skill,'energy',{stun:skill.stunDuration});
