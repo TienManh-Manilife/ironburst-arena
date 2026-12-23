@@ -40,6 +40,10 @@ const meta={
     skill('Shadow Lunge','✧',q,`Lướt ${q.distance} đơn vị, gây ${q.damage} sát thương xuyên trên đường đi, sau đó tàng hình ${q.stealthDuration}s.`),
     skill('Decoy','◇',e,`Tạo phân thân ${e.hp} HP tồn tại ${e.duration}s và tàng hình ${e.stealthDuration}s.`),
     skill('Phase Shift','◌',rmb,`Miễn nhiễm sát thương trong ${rmb.duration}s.`)]},
+  sentinel:{name:'Sentinel',role:'Defensive Support',color:'#72dce8',skills:({q,e,rmb})=>[
+    skill('Aegis Field','⬡',q,`Cấp lá chắn ${q.shield} HP cho đồng minh trong bán kính ${q.radius}, kéo dài ${q.duration}s.`),
+    skill('Guardian Link','◇',e,`Bảo hộ đồng minh yếu máu nhất trong ${e.range} đơn vị, giảm ${pct(e.damageReduction)}% sát thương trong ${e.duration}s.`),
+    skill('Repulse Pulse','◉',rmb,`Gây ${rmb.damage} sát thương và đẩy lùi kẻ địch trong bán kính ${rmb.radius}.`)]},
 };
 export const TANKS=Object.fromEntries(Object.entries(BALANCE.tanks).map(([type,def])=>{
   const basic={...BALANCE.tankCommon.basic,...def.basic},base={...BALANCE.tankCommon,...def,basic,dash:{...BALANCE.tankCommon.dash,...def.dash}};
