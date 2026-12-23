@@ -317,6 +317,33 @@ export const BALANCE = {
         radius: 175, // Bán kính tác động tính từ Sentinel.
         knockback: 85, // Quãng đường đẩy lùi tối đa; vật cản và va chạm vẫn giới hạn di chuyển.
       },
+    berserker: {
+      hp: 125, // Máu tối đa của Berserker; đủ chống chịu khi áp sát nhưng không thay thế tank chuyên thủ.
+      speed: 108, // Tốc độ di chuyển cơ bản; cân bằng giữa khả năng truy đuổi và trọng lượng giáp.
+      radius: 21, // Bán kính hitbox của Berserker.
+      basic: { // Đòn đánh thường tầm trung, thiên về sát thương ổn định.
+        damage: 12, // Sát thương mỗi viên đạn thường.
+        cooldown: 0.56, // Thời gian giữa hai phát bắn thường.
+        range: 515, // Tầm bay tối đa của đạn thường.
+      },
+      q: { // Breakthrough: lao thẳng theo hướng ngắm, gây sát thương xuyên cho địch trên đường đi.
+        cooldown: 10, // Thời gian hồi kỹ năng Q.
+        distance: 190, // Quãng đường lao tối đa; tường, công trình và va chạm giới hạn chuyển động.
+        damage: 25, // Sát thương cho mỗi kẻ địch bị lướt xuyên qua.
+      },
+      e: { // Adrenaline: tăng tốc chạy và sát thương đòn đánh thường trong thời gian ngắn.
+        cooldown: 14, // Thời gian hồi kỹ năng E.
+        duration: 4, // Thời gian hiệu lực của Adrenaline.
+        speedMultiplier: 1.3, // Hệ số nhân tốc độ di chuyển; 1.3 = nhanh hơn 30%.
+        damageMultiplier: 1.25, // Hệ số nhân sát thương đạn thường; 1.25 = tăng 25%.
+      },
+      rmb: { // Ground Slam: gây sát thương diện rộng và làm chậm kẻ địch quanh Berserker.
+        cooldown: 12, // Thời gian hồi kỹ năng chuột phải.
+        damage: 22, // Sát thương gây ra cho mỗi kẻ địch trong vùng.
+        radius: 155, // Bán kính vùng tác động tính từ Berserker.
+        slowDuration: 1.8, // Thời gian làm chậm mục tiêu trúng Ground Slam.
+      },
+    },
     },
   },
 
