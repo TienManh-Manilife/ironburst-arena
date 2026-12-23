@@ -192,7 +192,7 @@ test('four bot difficulties include elite Chinese wizard and differentiated aim,
 });
 test('four legacy basic attacks and damaging skills remain unchanged',()=>{
  assert.deepEqual(Object.values(TANKS).slice(0,4).map(t=>t.damage),Object.keys(TANKS).slice(0,4).map(type=>BALANCE.tanks[type].basic?.damage??BALANCE.tankCommon.basic.damage));
- for(const [type,expected]of [['striker','q'],['warden','e']]){
+ for(const [type,skillKey]of [['striker','q'],['warden','e']]){
    const g=new Game(),a=g.join({mode:'pvp',type}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
    Object.assign(t,{x:210,y:180,angle:0});g.cast(r,t,type==='striker'?0:1);
    assert.ok(r.bullets.length>0);assert.ok(r.bullets.every(b=>b.damage===BALANCE.tanks[type][skillKey].damage))
@@ -434,7 +434,7 @@ test('Trickster lunge pierces targets along its path and applies a shared 3s ste
  const g=new Game(),a=g.join({mode:'pvp',type:'trickster'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
  r.walls=[];Object.assign(t,{x:400,y:450,angle:0});Object.assign(enemy,{x:465,y:450});
  const second=g.addTank(r,'second','bulwark','red');Object.assign(second,{x:510,y:450});
- assert.equal(g.cast(r,t,0),true);assert.ok(t.x>400);assert.equal(enemy.hp,enemy.maxHp-BALANCE.tanks.trickster.q.damage);assert.equal(second.hp,second.maxHp-28);assert.equal(t.cloak,3);
+ assert.equal(g.cast(r,t,0),true);assert.ok(t.x>400);assert.equal(enemy.hp,enemy.maxHp-BALANCE.tanks.trickster.q.damage);assert.equal(second.hp,second.maxHp-BALANCE.tanks.trickster.q.damage);assert.equal(t.cloak,BALANCE.tanks.trickster.q.stealthDuration);
  t.cloak=2.2;t.skillCd[1]=0;assert.equal(g.cast(r,t,1),true);assert.equal(t.cloak,BALANCE.tanks.trickster.e.stealthDuration);assert.equal(r.decoys.length,1);assert.equal(r.decoys[0].life,BALANCE.tanks.trickster.e.duration);
  t.cloak=1.1;t.skillCd[0]=0;assert.equal(g.cast(r,t,0),true);assert.equal(t.cloak,BALANCE.tanks.trickster.q.stealthDuration);
  assert.equal(g.cast(r,t,2),true);assert.equal(t.phase,BALANCE.tanks.trickster.rmb.duration*.8);
