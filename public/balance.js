@@ -317,6 +317,7 @@ export const BALANCE = {
         radius: 175, // Bán kính tác động tính từ Sentinel.
         knockback: 85, // Quãng đường đẩy lùi tối đa; vật cản và va chạm vẫn giới hạn di chuyển.
       },
+    },
     berserker: {
       hp: 125, // Máu tối đa của Berserker; đủ chống chịu khi áp sát nhưng không thay thế tank chuyên thủ.
       speed: 108, // Tốc độ di chuyển cơ bản; cân bằng giữa khả năng truy đuổi và trọng lượng giáp.
