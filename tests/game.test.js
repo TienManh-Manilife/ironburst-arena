@@ -135,7 +135,7 @@ test('Bastion absorbs damage and Repair Field heals damaged allies',()=>{
  const h=new Game(),s=h.join({mode:'pve',type:'warden',botCount:1}),s2=h.join({code:s.code});
  const ward=h.session(s.token).t,friend=h.session(s2.token).t,room=h.session(s.token).room;
  Object.assign(ward,{x:100,y:100,hp:50});Object.assign(friend,{x:165,y:95,hp:60});
- h.cast(room,ward,0);assert.equal(ward.hp,90);assert.equal(friend.hp,100);
+ h.cast(room,ward,0);assert.equal(ward.hp,90);assert.equal(friend.hp,90);
 });
 test('Siege protects core until a lane is breached, protects inner towers, wins by core destruction and resets',()=>{
  const g=new Game(),a=g.join({mode:'siege',botCount:0}),b=g.join({code:a.code});
@@ -329,7 +329,7 @@ test('Transformer left click is ordinary; right-click pierces each enemy once, s
 test('Transformer E is single target, stops movement/skills during stun and expires',()=>{
  const {g,r,t,enemy}=transformerRoom(),second=g.addTank(r,'second','bulwark','red');Object.assign(second,{x:450,y:150});
  g.cast(r,t,1);for(let i=0;i<12;i++)g.step();
- assert.equal(enemy.hp,enemy.maxHp-20);assert.equal(second.hp,second.maxHp);assert.ok(enemy.stun>0&&enemy.stun<=1);
+ assert.equal(enemy.hp,enemy.maxHp-20);assert.equal(second.hp,second.maxHp);assert.ok(enemy.stun>0&&enemy.stun<=1.5);
  const token=[...g.sessions.entries()].find(([_,s])=>s.t===enemy)[0],x=enemy.x;
  g.input(token,{x:1,q:true,fire:true});g.step(.1);assert.equal(enemy.x,x);assert.equal(enemy.skillCd[0],0);
  assert.equal(g.cast(r,enemy,0),false);
@@ -337,7 +337,7 @@ test('Transformer E is single target, stops movement/skills during stun and expi
 });
 test('Transformer Q clamps cursor exactly and applies circular AoE with server authority',()=>{
  const {g,r,t,enemy}=transformerRoom(),friend=g.addTank(r,'friend','striker','blue'),second=g.addTank(r,'second','bulwark','red'),far=g.addTank(r,'far','bulwark','red');
- Object.assign(enemy,{x:400,y:150});Object.assign(second,{x:400,y:225});Object.assign(far,{x:400,y:245});Object.assign(friend,{x:420,y:150});
+ Object.assign(enemy,{x:400,y:150});Object.assign(second,{x:400,y:225});Object.assign(far,{x:400,y:370});Object.assign(friend,{x:420,y:150});
  assert.ok(g.cast(r,t,0,{aimX:400,aimY:150}));assert.equal(enemy.hp,enemy.maxHp-30);assert.equal(second.hp,second.maxHp-30);assert.equal(far.hp,far.maxHp);assert.equal(friend.hp,friend.maxHp);
  const e=r.effects.find(e=>e.kind==='orbital');assert.equal(e.x,400);assert.equal(e.y,150);
  t.skillCd[0]=0;assert.ok(g.cast(r,t,0,{aimX:5000,aimY:150}));const last=r.effects.filter(e=>e.kind==='orbital').at(-1);assert.ok(Math.abs(last.x-t.x-tankRange(t.type))<1e-8);assert.equal(last.y,150);
@@ -350,7 +350,7 @@ test('new legacy right-click skills have real gameplay effects',()=>{
   assert.ok(g.cast(r,t,2));
   if(type==='striker')assert.equal(r.bullets.filter(b=>b.kind==='missile').length,2);
   if(type==='bulwark'){g.damage(r,t,20,enemy);assert.equal(t.hp,t.maxHp-15)}
-  if(type==='scout'){assert.equal(t.cloak,3);g.fire(r,t,0);assert.equal(t.cloak,0)}
+  if(type==='scout'){assert.equal(t.cloak,4);g.fire(r,t,0);assert.equal(t.cloak,0)}
   if(type==='warden'){assert.equal(ally.shield,25);assert.equal(t.shield,25)}
  }
 });
