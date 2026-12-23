@@ -199,25 +199,96 @@ export const BALANCE = {
       },
     },
     sniper: {
-      hp: 80, speed: 95, radius: 17,
-      basic: { damage: 13, cooldown: 0.72, range: 760, projectileSpeed: 900, projectileRadius: 3 },
-      q: { cooldown: 9, damage: 52, projectileSpeed: 1120, projectileRadius: 5, range: 920 },
-      e: { cooldown: 14, duration: 4, damageMultiplier: 1.35, rangeMultiplier: 1.25 },
-      rmb: { cooldown: 8, distance: 115 }
+      hp: 80, // Máu tối đa của Sniper; thấp để đổi lấy khả năng tấn công tầm xa.
+      speed: 95, // Tốc độ di chuyển cơ bản của Sniper.
+      radius: 17, // Bán kính hitbox của Sniper.
+      basic: { // Đòn đánh thường tầm xa của Sniper.
+        damage: 13, // Sát thương mỗi viên đạn thường.
+        cooldown: 0.72, // Thời gian giữa hai phát bắn thường.
+        range: 760, // Tầm bay tối đa của đạn thường.
+        projectileSpeed: 900, // Tốc độ cơ sở của đạn thường trước hệ số toàn cục.
+        projectileRadius: 3, // Bán kính hitbox của đạn thường.
+      },
+      q: { // Charged Shot: phát bắn mạnh, tốc độ cao và có khả năng xuyên mục tiêu.
+        cooldown: 9, // Thời gian hồi kỹ năng Q.
+        damage: 52, // Sát thương gây ra cho mỗi mục tiêu trúng phát bắn.
+        projectileSpeed: 1120, // Tốc độ cơ sở của đạn Q trước hệ số toàn cục.
+        projectileRadius: 5, // Bán kính hitbox của đạn Q.
+        range: 920, // Tầm bay tối đa của đạn Q.
+      },
+      e: { // Recon Scope: tăng sức mạnh và tầm bắn trong thời gian ngắm.
+        cooldown: 14, // Thời gian hồi kỹ năng E.
+        duration: 4, // Thời gian hiệu lực của Recon Scope.
+        damageMultiplier: 1.35, // Hệ số nhân sát thương khi hiệu ứng có hiệu lực; 1.35 = tăng 35%.
+        rangeMultiplier: 1.25, // Hệ số nhân tầm bắn khi hiệu ứng có hiệu lực; 1.25 = tăng 25%.
+      },
+      rmb: { // Backstep: lùi nhanh khỏi vị trí hiện tại để tạo khoảng cách.
+        cooldown: 8, // Thời gian hồi kỹ năng chuột phải.
+        distance: 115, // Quãng đường lùi tối đa theo đơn vị bản đồ; vật cản vẫn giới hạn chuyển động.
+      },
     },
     summoner: {
-      hp: 110, speed: 105, radius: 20,
-      basic: { damage: 9, cooldown: 0.55, range: 520, projectileSpeed: 690, projectileRadius: 3 },
-      q: { cooldown: 12, damage: 7, projectileSpeed: 520, projectileRadius: 5, range: 310, lifetime: 8, fireCooldown: 0.8, maxActive: 2 },
-      e: { cooldown: 16, heal: 5, radius: 150, lifetime: 7, maxActive: 1 },
-      rmb: { cooldown: 15, duration: 4, damageMultiplier: 1.7, fireCooldownMultiplier: 0.55 }
+      hp: 110, // Máu tối đa của Summoner.
+      speed: 105, // Tốc độ di chuyển cơ bản của Summoner.
+      radius: 20, // Bán kính hitbox của Summoner.
+      basic: { // Đòn đánh thường của Summoner.
+        damage: 9, // Sát thương mỗi viên đạn thường.
+        cooldown: 0.55, // Thời gian giữa hai phát bắn thường.
+        range: 520, // Tầm bay tối đa của đạn thường.
+        projectileSpeed: 690, // Tốc độ cơ sở của đạn thường trước hệ số toàn cục.
+        projectileRadius: 3, // Bán kính hitbox của đạn thường.
+      },
+      q: { // Attack Drone: triệu hồi drone tự động tìm và tấn công mục tiêu địch.
+        cooldown: 12, // Thời gian hồi kỹ năng Q.
+        damage: 7, // Sát thương mỗi phát bắn của drone tấn công.
+        projectileSpeed: 520, // Tốc độ cơ sở của đạn drone trước hệ số toàn cục.
+        projectileRadius: 5, // Bán kính hitbox đạn drone.
+        range: 310, // Tầm hoạt động/tấn công của drone.
+        lifetime: 8, // Thời gian drone tồn tại trước khi tự biến mất.
+        fireCooldown: 0.8, // Thời gian giữa hai phát bắn của mỗi drone.
+        maxActive: 2, // Số drone tấn công tối đa Summoner được duy trì đồng thời.
+      },
+      e: { // Repair Drone: triệu hồi drone hỗ trợ hồi máu cho đồng đội.
+        cooldown: 16, // Thời gian hồi kỹ năng E.
+        heal: 5, // Lượng HP drone hồi trong mỗi lần hỗ trợ theo logic kỹ năng.
+        radius: 150, // Bán kính tìm kiếm/hỗ trợ mục tiêu của drone hồi máu.
+        lifetime: 7, // Thời gian drone hồi máu tồn tại.
+        maxActive: 1, // Số drone hồi máu tối đa Summoner được duy trì đồng thời.
+      },
+      rmb: { // Overload: cường hóa drone, tăng sát thương và tốc độ bắn trong thời gian hiệu lực.
+        cooldown: 15, // Thời gian hồi kỹ năng chuột phải.
+        duration: 4, // Thời gian hiệu lực của Overload.
+        damageMultiplier: 1.7, // Hệ số nhân sát thương drone; 1.7 = tăng 70%.
+        fireCooldownMultiplier: 0.55, // Hệ số nhân thời gian hồi bắn drone; thấp hơn nghĩa là bắn nhanh hơn.
+      },
     },
     trickster: {
-      hp: 85, speed: 145, radius: 16,
-      basic: { damage: 9, cooldown: 0.38, range: 510, projectileSpeed: 760, projectileRadius: 3 },
-      q: { cooldown: 8, distance: 145, damage: 30, stealthDuration: 3 },
-      e: { cooldown: 13, duration: 3, hp: 35, stealthDuration: 3 },
-      rmb: { cooldown: 14, duration: 1 }
+      hp: 85, // Máu tối đa của Trickster.
+      speed: 145, // Tốc độ di chuyển cơ bản của Trickster.
+      radius: 16, // Bán kính hitbox của Trickster.
+      basic: { // Đòn đánh thường của Trickster.
+        damage: 9, // Sát thương mỗi viên đạn thường.
+        cooldown: 0.38, // Thời gian giữa hai phát bắn thường.
+        range: 510, // Tầm bay tối đa của đạn thường.
+        projectileSpeed: 760, // Tốc độ cơ sở của đạn thường trước hệ số toàn cục.
+        projectileRadius: 3, // Bán kính hitbox của đạn thường.
+      },
+      q: { // Shadow Lunge: lao về phía trước, gây sát thương xuyên thấu trên đường đi rồi tàng hình.
+        cooldown: 8, // Thời gian hồi kỹ năng Q.
+        distance: 145, // Quãng đường lao tối đa theo đơn vị bản đồ; địa hình/vật cản giới hạn chuyển động.
+        damage: 30, // Sát thương gây ra cho mỗi kẻ địch bị lướt xuyên qua.
+        stealthDuration: 3, // Thời gian tàng hình sau khi dùng Q; dùng lại Q/E khi đang tàng hình sẽ làm mới bộ đếm.
+      },
+      e: { // Decoy: tạo phân thân đánh lạc hướng và khiến Trickster tàng hình.
+        cooldown: 13, // Thời gian hồi kỹ năng E.
+        duration: 3, // Thời gian phân thân tồn tại.
+        hp: 35, // Máu của phân thân trước khi bị phá hủy.
+        stealthDuration: 3, // Thời gian Trickster tàng hình sau khi tạo phân thân; dùng Q/E sẽ làm mới, không cộng dồn.
+      },
+      rmb: { // Phase Shift: kích hoạt trạng thái dịch chuyển/miễn nhiễm theo logic kỹ năng.
+        cooldown: 14, // Thời gian hồi kỹ năng chuột phải.
+        duration: 1, // Thời gian duy trì Phase Shift.
+      },
     },
   },
 
