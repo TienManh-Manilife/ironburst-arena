@@ -354,7 +354,7 @@ export const BALANCE = {
         cooldown: 0.64, // Nhịp bắn chậm hơn để đổi lấy tầm bắn xa.
         range: 700, // Tầm bắn thường dài.
         projectileSpeed: 760,
-        projectileRadius: 3.5,
+        projectileRadius: 3,
       },
       q: { // Heavy Shell: đạn cầu vồng nổ mạnh tại điểm được chỉ định.
         cooldown: 10,
