@@ -197,6 +197,28 @@ export const BALANCE = {
         slowMultiplier: 0.75, // Hệ số tốc độ còn lại khi bị làm chậm; 0.75 nghĩa là còn 75% tốc độ.
         piercing: true, // Cho phép viên đạn tiếp tục bay và gây sát thương lên nhiều mục tiêu thay vì dừng ở mục tiêu đầu tiên.
       },
+
+    sniper: {
+      hp: 80, speed: 95, radius: 17,
+      basic: { damage: 13, cooldown: 0.72, range: 760, projectileSpeed: 900, projectileRadius: 3 },
+      q: { cooldown: 9, damage: 52, projectileSpeed: 1120, projectileRadius: 5, range: 920 },
+      e: { cooldown: 14, duration: 4, damageMultiplier: 1.35, rangeMultiplier: 1.25 },
+      rmb: { cooldown: 8, distance: 115 }
+    },
+    summoner: {
+      hp: 110, speed: 105, radius: 20,
+      basic: { damage: 9, cooldown: 0.55, range: 520, projectileSpeed: 690, projectileRadius: 3 },
+      q: { cooldown: 12, damage: 7, projectileSpeed: 520, projectileRadius: 5, range: 310, lifetime: 8, fireCooldown: 0.8, maxActive: 2 },
+      e: { cooldown: 16, heal: 5, radius: 150, lifetime: 7, maxActive: 1 },
+      rmb: { cooldown: 15, duration: 4, damageMultiplier: 1.7, fireCooldownMultiplier: 0.55 }
+    },
+    trickster: {
+      hp: 85, speed: 145, radius: 16,
+      basic: { damage: 9, cooldown: 0.38, range: 510, projectileSpeed: 760, projectileRadius: 3 },
+      q: { cooldown: 8, distance: 145 },
+      e: { cooldown: 13, duration: 3.5, hp: 35 },
+      rmb: { cooldown: 14, duration: 0.8 }
+    },
     },
   },
 
