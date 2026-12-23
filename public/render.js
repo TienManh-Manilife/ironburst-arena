@@ -77,7 +77,15 @@ export function drawTank(c,t,own=false,portrait=false){
   if(t.shield>0)strokeCircle(c,0,0,r+9,'#61ddffb8',3);
   if(t.stun>0){c.fillStyle='#ffd768';for(let i=0;i<3;i++)circle(c,(i-1)*9,-r-8,2.5)}
   if(t.armor>0)strokeCircle(c,0,0,r+7,'#e9b36d',3);
-  if(t.cloak>0)strokeCircle(c,0,0,r+3,'#d1e9f088',2);
+  if(t.cloak>0){
+    if(t.type==='trickster'){
+      const pulse=.5+.5*Math.sin((t.cloak||0)*9);
+      c.save();c.shadowColor='#c18cf2';c.shadowBlur=18+10*pulse;
+      strokeCircle(c,0,0,r+7+pulse*3,'#d7a8ff',2.5);
+      strokeCircle(c,0,0,r+15+pulse*5,'#bd83f088',1.8);
+      c.restore();
+    }else strokeCircle(c,0,0,r+3,'#d1e9f088',2);
+  }
   if(t.boost>0)strokeCircle(c,0,0,r+6,'#ffd377a0',3);
   if(t.slow>0||t.pulseSlow>0)strokeCircle(c,0,0,r+12,'#75bdff88',2);
  }
