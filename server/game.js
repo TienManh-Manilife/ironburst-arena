@@ -254,7 +254,7 @@ export class Game{
     if(index===0){this.effect(room,'shield',t.x,t.y,team,.65,{size:skill.radius});for(const o of room.tanks.values())if(o.team===team&&o.hp>0&&dist(o,t)<=skill.radius){o.shield=Math.max(o.shield,skill.shield);o.shieldTime=Math.max(o.shieldTime,skill.duration)}}
     else if(index===1){const ally=[...room.tanks.values()].filter(o=>o.team===team&&o.hp>0&&dist(o,t)<=skill.range).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]??t;ally.guard=Math.max(ally.guard||0,skill.duration);ally.guardReduction=Math.max(ally.guardReduction||0,skill.damageReduction);this.effect(room,'guardian',ally.x,ally.y,team,.6)}
     else{this.effect(room,'shock',t.x,t.y,team,.5,{size:skill.radius});for(const o of enemiesOf(room,t))if(dist(t,o)<=skill.radius&&lineOfSight(room,t,o)){const a=Math.atan2(o.y-t.y,o.x-t.x);this.move(room,o,Math.cos(a)*skill.knockback,Math.sin(a)*skill.knockback);this.damage(room,o,skill.damage,t)}}
-  }  }else if(t.type==='berserker'){
+  }else if(t.type==='berserker'){
     if(index===0){
       this.effect(room,'dash',t.x,t.y,team,.35);
       const originX=t.x,originY=t.y,dx=Math.cos(t.angle)*skill.distance,dy=Math.sin(t.angle)*skill.distance,steps=Math.max(1,Math.ceil(skill.distance/8)),hitIds=new Set();
