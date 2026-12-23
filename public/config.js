@@ -43,7 +43,11 @@ const meta={
   sentinel:{name:'Sentinel',role:'Defensive Support',color:'#72dce8',skills:({q,e,rmb})=>[
     skill('Aegis Field','⬡',q,`Cấp lá chắn ${q.shield} HP cho đồng minh trong bán kính ${q.radius}, kéo dài ${q.duration}s.`),
     skill('Guardian Link','◇',e,`Bảo hộ đồng minh yếu máu nhất trong ${e.range} đơn vị, giảm ${pct(e.damageReduction)}% sát thương trong ${e.duration}s.`),
-    skill('Repulse Pulse','◉',rmb,`Gây ${rmb.damage} sát thương và đẩy lùi kẻ địch trong bán kính ${rmb.radius}.`)]},
+    skill('Repulse Pulse','◉',rmb,`Gây ${rmb.damage} sát thương và đẩy lùi kẻ địch trong bán kính ${rmb.radius}.`)]},  berserker:{name:'Berserker',role:'Bruiser',color:'#ef875d',skills:({q,e,rmb})=>[
+    skill('Breakthrough','➤',q,`Lao ${q.distance} đơn vị, gây ${q.damage} sát thương xuyên trên đường đi; bị chặn bởi vật cản.`),
+    skill('Adrenaline','⚡',e,`Tăng tốc chạy ${pct(e.speedMultiplier-1)}% và sát thương đạn thường ${pct(e.damageMultiplier-1)}% trong ${e.duration}s.`),
+    skill('Ground Slam','✹',rmb,`Gây ${rmb.damage} sát thương và làm chậm ${rmb.slowDuration}s trong bán kính ${rmb.radius}.`)]},
+
 };
 export const TANKS=Object.fromEntries(Object.entries(BALANCE.tanks).map(([type,def])=>{
   const basic={...BALANCE.tankCommon.basic,...def.basic},base={...BALANCE.tankCommon,...def,basic,dash:{...BALANCE.tankCommon.dash,...def.dash}};
