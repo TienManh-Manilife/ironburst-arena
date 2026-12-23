@@ -198,6 +198,7 @@ export class Game{
     else if(t.type==='sniper'){this.effect(room,'blink',t.x,t.y,team,.35);this.move(room,t,-Math.cos(t.angle)*skill.distance,-Math.sin(t.angle)*skill.distance);this.effect(room,'blink',t.x,t.y,team,.35)}
     else if(t.type==='summoner'){for(const d of room.drones)if(d.owner===t.id&&d.mode==='attack')d.overload=skill.duration;this.effect(room,'overload',t.x,t.y,team,.5)}
     else if(t.type==='trickster'){t.phase=skill.duration;this.effect(room,'phase',t.x,t.y,team,.5)}
+    else if(t.type==='sentinel'){this.effect(room,'shock',t.x,t.y,team,.5,{size:skill.radius});for(const o of enemiesOf(room,t))if(dist(t,o)<=skill.radius&&lineOfSight(room,t,o)){const a=Math.atan2(o.y-t.y,o.x-t.x);this.move(room,o,Math.cos(a)*skill.knockback,Math.sin(a)*skill.knockback);this.damage(room,o,skill.damage,t)}}
     return true;
   }
   if(t.type==='sniper'){
