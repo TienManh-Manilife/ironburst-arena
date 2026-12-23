@@ -50,17 +50,17 @@ export const BALANCE = {
   // Mỗi tank chỉ cần khai báo các thuộc tính muốn ghi đè so với tankCommon.
   tanks: {
     striker: {
-      hp: 110, // Máu tối đa của Striker.
+      hp: 90, // Máu tối đa của Striker.
       speed: 123, // Tốc độ di chuyển cơ bản của Striker.
       radius: 19, // Bán kính hitbox của Striker.
       basic: { // Đòn đánh thường của Striker.
-        damage: 11.5, // Sát thương mỗi viên đạn thường.
+        damage: 11, // Sát thương mỗi viên đạn thường.
         cooldown: 0.43, // Thời gian giữa hai phát bắn thường.
         range: 536.9, // Tầm bắn tối đa của đạn thường.
       },
       q: { // Arc Salvo: bắn nhiều viên đạn theo các góc được chỉ định.
-        cooldown: 7, // Thời gian hồi kỹ năng Q.
-        damage: 7.5, // Sát thương của mỗi viên đạn trong loạt bắn.
+        cooldown: 10, // Thời gian hồi kỹ năng Q.
+        damage: 22, // Sát thương của mỗi viên đạn trong loạt bắn.
         projectileSpeed: 730, // Tốc độ cơ sở của đạn Q trước hệ số toàn cục.
         projectileRadius: 3, // Bán kính hitbox của mỗi viên đạn Q.
         range: 583.1, // Tầm bay tối đa của đạn Q.
@@ -68,13 +68,13 @@ export const BALANCE = {
       },
       e: { // Overdrive: tăng tốc di chuyển và tốc độ bắn trong một khoảng thời gian.
         cooldown: 12, // Thời gian hồi kỹ năng E.
-        duration: 3, // Thời gian hiệu lực của Overdrive.
-        speedMultiplier: 1.15, // Hệ số nhân tốc độ di chuyển khi Overdrive hoạt động.
+        duration: 5, // Thời gian hiệu lực của Overdrive.
+        speedMultiplier: 1.2, // Hệ số nhân tốc độ di chuyển khi Overdrive hoạt động.
         fireCooldownMultiplier: 0.6, // Hệ số nhân cooldown bắn khi Overdrive hoạt động; thấp hơn nghĩa là bắn nhanh hơn.
       },
       rmb: { // Twin Missile: bắn hai tên lửa theo các góc lệch quanh hướng ngắm.
         cooldown: 8, // Thời gian hồi kỹ năng chuột phải.
-        damage: 12, // Sát thương mỗi tên lửa.
+        damage: 20, // Sát thương mỗi tên lửa.
         projectileSpeed: 720, // Tốc độ cơ sở của tên lửa trước hệ số toàn cục.
         projectileRadius: 4, // Bán kính hitbox của tên lửa.
         range: 576.1, // Tầm bay tối đa của tên lửa.
@@ -82,11 +82,11 @@ export const BALANCE = {
       },
     },
     bulwark: {
-      hp: 158, // Máu tối đa của Bulwark; tăng để tank chống chịu tốt hơn.
+      hp: 150, // Máu tối đa của Bulwark; tăng để tank chống chịu tốt hơn.
       speed: 90, // Tốc độ di chuyển cơ bản của Bulwark.
       radius: 23, // Bán kính hitbox của Bulwark.
       basic: { // Đòn đánh thường của Bulwark.
-        damage: 15, // Sát thương mỗi viên đạn thường.
+        damage: 13, // Sát thương mỗi viên đạn thường.
         cooldown: 0.66, // Thời gian giữa hai phát bắn thường.
         range: 539.7, // Tầm bắn tối đa của đạn thường.
       },
@@ -98,18 +98,18 @@ export const BALANCE = {
       e: { // Shock Ring: gây sát thương và làm chậm đối thủ quanh Bulwark.
         cooldown: 10, // Thời gian hồi kỹ năng E.
         damage: 13, // Sát thương gây ra cho mỗi mục tiêu trong vùng ảnh hưởng.
-        radius: 120, // Bán kính vùng gây sát thương tính từ Bulwark.
+        radius: 200, // Bán kính vùng gây sát thương tính từ Bulwark.
         slowDuration: 1.4, // Thời gian hiệu ứng làm chậm lên mục tiêu trúng chiêu.
       },
       rmb: { // Reinforced Armor: giảm sát thương nhận vào trong thời gian hiệu lực.
         cooldown: 12, // Thời gian hồi kỹ năng chuột phải.
-        duration: 3, // Thời gian hiệu lực của giáp cường hóa.
-        damageMultiplier: 0.65, // Hệ số sát thương nhận vào; 0.65 nghĩa là chỉ nhận 65% sát thương.
+        duration: 5, // Thời gian hiệu lực của giáp cường hóa.
+        damageMultiplier: 0.75, // Hệ số sát thương nhận vào; 0.65 nghĩa là chỉ nhận 65% sát thương.
       },
     },
     scout: {
-      hp: 79, // Máu tối đa của Scout.
-      speed: 156, // Tốc độ di chuyển cơ bản của Scout.
+      hp: 80, // Máu tối đa của Scout.
+      speed: 160, // Tốc độ di chuyển cơ bản của Scout.
       radius: 16, // Bán kính hitbox của Scout.
       basic: { // Đòn đánh thường của Scout.
         damage: 8, // Sát thương mỗi viên đạn thường.
@@ -118,40 +118,40 @@ export const BALANCE = {
       },
       q: { // Phase Lunge: lướt nhanh theo hướng ngắm; chuyển động vẫn bị vật cản chặn.
         cooldown: 7, // Thời gian hồi kỹ năng Q.
-        distance: 81, // Quãng đường lướt tối đa tính theo đơn vị bản đồ.
+        distance: 150, // Quãng đường lướt tối đa tính theo đơn vị bản đồ.
       },
       e: { // Trip Mine: đặt mìn, chờ kích hoạt rồi gây sát thương trong vùng nổ.
         cooldown: 11, // Thời gian hồi kỹ năng E.
-        damage: 16, // Sát thương của vụ nổ lên mỗi mục tiêu.
-        triggerRadius: 50, // Bán kính phát hiện mục tiêu để kích hoạt mìn.
-        radius: 68, // Bán kính vùng gây sát thương sau khi mìn kích nổ.
+        damage: 30, // Sát thương của vụ nổ lên mỗi mục tiêu.
+        triggerRadius: 80, // Bán kính phát hiện mục tiêu để kích hoạt mìn.
+        radius: 100, // Bán kính vùng gây sát thương sau khi mìn kích nổ.
         lifetime: 12, // Thời gian mìn tồn tại tối đa trước khi tự biến mất.
-        armDelay: 0.6, // Thời gian mìn cần để kích hoạt; mục tiêu đến trước thời điểm này không làm nổ mìn.
-        slowDuration: 1, // Thời gian làm chậm mục tiêu trúng vụ nổ.
+        armDelay: 0.2, // Thời gian mìn cần để kích hoạt; mục tiêu đến trước thời điểm này không làm nổ mìn.
+        slowDuration: 1.5, // Thời gian làm chậm mục tiêu trúng vụ nổ.
         maxActive: 64, // Số mìn tối đa được phép tồn tại đồng thời theo giới hạn kỹ năng.
       },
       rmb: { // Cloaking: tàng hình trong thời gian hiệu lực; tấn công có thể làm mất tàng hình.
         cooldown: 13, // Thời gian hồi kỹ năng chuột phải.
-        duration: 3, // Thời gian tàng hình.
+        duration: 4, // Thời gian tàng hình.
       },
     },
     warden: {
-      hp: 96, // Máu tối đa của Warden.
+      hp: 100, // Máu tối đa của Warden.
       speed: 114, // Tốc độ di chuyển cơ bản của Warden.
       radius: 19, // Bán kính hitbox của Warden.
       basic: { // Đòn đánh thường của Warden.
-        damage: 9.5, // Sát thương mỗi viên đạn thường.
+        damage: 9, // Sát thương mỗi viên đạn thường.
         cooldown: 0.48, // Thời gian giữa hai phát bắn thường.
         range: 536.9, // Tầm bắn tối đa của đạn thường.
       },
       q: { // Repair Field: hồi máu cho Warden và đồng đội trong vùng ảnh hưởng.
         cooldown: 12, // Thời gian hồi kỹ năng Q.
-        heal: 27, // Lượng HP hồi cho mỗi đồng đội hợp lệ trong vùng.
-        radius: 145, // Bán kính vùng hồi máu tính từ Warden.
+        heal: 40, // Lượng HP hồi cho mỗi đồng đội hợp lệ trong vùng.
+        radius: 180, // Bán kính vùng hồi máu tính từ Warden.
       },
       e: { // Frost Lance: bắn đạn gây sát thương và làm chậm mục tiêu.
         cooldown: 9, // Thời gian hồi kỹ năng E.
-        damage: 15.5, // Sát thương khi viên đạn trúng mục tiêu.
+        damage: 15, // Sát thương khi viên đạn trúng mục tiêu.
         projectileSpeed: 860, // Tốc độ cơ sở của đạn trước hệ số toàn cục.
         projectileRadius: 3, // Bán kính hitbox của viên đạn.
         range: 713.3, // Tầm bay tối đa của đạn kỹ năng.
@@ -160,7 +160,7 @@ export const BALANCE = {
       rmb: { // Team Shield: cấp lá chắn cho Warden và đồng đội trong vùng ảnh hưởng.
         cooldown: 12, // Thời gian hồi kỹ năng chuột phải.
         shield: 25, // Lượng sát thương lá chắn có thể hấp thụ cho mỗi mục tiêu.
-        duration: 3, // Thời gian lá chắn tồn tại.
+        duration: 4, // Thời gian lá chắn tồn tại.
         radius: 145, // Bán kính vùng cấp lá chắn tính từ Warden.
       },
     },
@@ -176,22 +176,22 @@ export const BALANCE = {
       q: { // Orbital Strike: chọn vị trí bằng con trỏ và gây sát thương trong vùng tại điểm đó.
         cooldown: 14, // Thời gian hồi kỹ năng Q.
         damage: 40, // Sát thương lên mỗi mục tiêu trong vùng nổ.
-        radius: 85, // Bán kính vùng gây sát thương quanh vị trí được chọn.
+        radius: 1000, // Bán kính vùng gây sát thương quanh vị trí được chọn.
         castRange: null, // Tầm chọn vị trí; null nghĩa là dùng tầm bắn thường của Transformer.
       },
       e: { // Energy Cannon: bắn đạn năng lượng gây sát thương và choáng.
         cooldown: 8, // Thời gian hồi kỹ năng E.
-        damage: 30, // Sát thương khi đạn trúng mục tiêu.
+        damage: 20, // Sát thương khi đạn trúng mục tiêu.
         projectileSpeed: 810, // Tốc độ cơ sở của đạn trước hệ số toàn cục.
         projectileRadius: 6, // Bán kính hitbox của đạn năng lượng.
         range: 648.2, // Tầm bay tối đa của đạn kỹ năng.
-        stunDuration: 1, // Thời gian mục tiêu bị choáng, không thể hành động.
+        stunDuration: 1.5, // Thời gian mục tiêu bị choáng, không thể hành động.
       },
       rmb: { // Piercing Pulse: bắn đạn xuyên nhiều mục tiêu và gây hiệu ứng làm chậm.
         cooldown: 6, // Thời gian hồi kỹ năng chuột phải.
         damage: 20, // Sát thương gây ra cho mỗi mục tiêu bị xuyên trúng.
         projectileSpeed: 790, // Tốc độ cơ sở của đạn trước hệ số toàn cục.
-        projectileRadius: 5, // Bán kính hitbox của đạn xuyên.
+        projectileRadius: 15, // Bán kính hitbox của đạn xuyên.
         range: 632.1, // Tầm bay tối đa của đạn xuyên.
         slowDuration: 3, // Thời gian làm chậm mục tiêu trúng đạn.
         slowMultiplier: 0.75, // Hệ số tốc độ còn lại khi bị làm chậm; 0.75 nghĩa là còn 75% tốc độ.
