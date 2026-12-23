@@ -451,3 +451,25 @@ test('Trickster lunge pierces targets along its path and applies a shared 3s ste
  const own=g.snapshot(r,t.id),opponent=g.snapshot(r,enemy.id);assert.ok(own.tanks.some(o=>o.id===t.id));assert.ok(!opponent.tanks.some(o=>o.id===t.id));
  assert.equal(own.decoys.length,1);const hp=t.hp;g.damage(r,t,50,enemy);assert.equal(t.hp,hp);
 });
+
+test('Berserker Breakthrough pierces enemies along its path and respects walls',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'berserker'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+ r.walls=[];Object.assign(t,{x:400,y:450,angle:0});Object.assign(enemy,{x:455,y:450});
+ const second=g.addTank(r,'second','bulwark','red');Object.assign(second,{x:515,y:450});
+ assert.equal(g.cast(r,t,0),true);assert.ok(t.x>400);
+ assert.equal(enemy.hp,enemy.maxHp-BALANCE.tanks.berserker.q.damage);
+ assert.equal(second.hp,second.maxHp-BALANCE.tanks.berserker.q.damage);
+ t.skillCd[0]=0;t.x=400;t.y=600;enemy.x=455;enemy.y=600;second.x=515;second.y=600;
+ r.walls=[{x:445,y:550,w:12,h:100}];const hp=enemy.hp;
+ assert.equal(g.cast(r,t,0),true);assert.equal(enemy.hp,hp);
+});
+test('Berserker Adrenaline buffs movement and basic damage; Ground Slam damages and slows nearby enemies',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'berserker'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+ r.walls=[];Object.assign(t,{x:400,y:400,angle:0});Object.assign(enemy,{x:500,y:400});
+ assert.equal(g.cast(r,t,1),true);assert.equal(t.rage,BALANCE.tanks.berserker.e.duration);
+ const x=t.x;g.input(a.token,{x:1,angle:0});g.step(.1);
+ assert.ok(t.x-x>TANKS.berserker.speed*.1);
+ t.fireCd=0;g.input(a.token,{fire:true,angle:0});g.step();assert.ok(r.bullets.some(b=>b.kind==='rage'&&b.damage===BALANCE.tanks.berserker.basic.damage*BALANCE.tanks.berserker.e.damageMultiplier));
+ t.skillCd[2]=0;const hp=enemy.hp;assert.equal(g.cast(r,t,2),true);
+ assert.equal(enemy.hp,hp-BALANCE.tanks.berserker.rmb.damage);assert.ok(enemy.slow>0);
+});
