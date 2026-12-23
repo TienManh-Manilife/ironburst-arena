@@ -459,7 +459,7 @@ test('Berserker Breakthrough pierces enemies along its path and respects walls',
  assert.equal(g.cast(r,t,0),true);assert.ok(t.x>400);
  assert.equal(enemy.hp,enemy.maxHp-BALANCE.tanks.berserker.q.damage);
  assert.equal(second.hp,second.maxHp-BALANCE.tanks.berserker.q.damage);
- t.skillCd[0]=0;t.x=400;t.y=600;enemy.x=455;enemy.y=600;second.x=515;second.y=600;
+ t.skillCd[0]=0;t.x=400;t.y=600;enemy.x=500;enemy.y=600;second.x=550;second.y=600;
  r.walls=[{x:445,y:550,w:12,h:100}];const hp=enemy.hp;
  assert.equal(g.cast(r,t,0),true);assert.equal(enemy.hp,hp);
 });
