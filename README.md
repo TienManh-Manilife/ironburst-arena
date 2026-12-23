@@ -112,6 +112,7 @@ All bots route around terrain with A* and target opposing objectives in Siege. B
 | Warden | Support | 96 | 114 | 9.5 | Repair Field (12s) | Frost Lance (9s) | Team Shield (12s) |
 | Transformer | Control | 105 | 117 | 10 | Orbital Strike (14s) | Energy Cannon (8s) | Piercing Pulse (6s) |
 | Sentinel | Defensive Support | 120 | 100 | 10 | Aegis Field (13s) | Guardian Link (15s) | Repulse Pulse (12s) |
+| Berserker | Bruiser | 125 | 108 | 12 | Breakthrough (10s) | Adrenaline (14s) | Ground Slam (12s) |
 
 ### Transformer
 
@@ -119,6 +120,12 @@ All bots route around terrain with A* and target opposing objectives in Siege. B
 - Right click: Piercing Pulse, 20 damage per enemy hit, each enemy hit once per round; slows movement by 25% for 3 seconds. Walls stop the projectile.
 - E: Energy Cannon, 30 damage to the first target, stunned for 1 second.
 - Q: Orbital Strike, 40 damage in an 85-unit radius centered on the cursor; if the cursor lies outside the basic firing range, the strike center is clamped to that range along the cursor direction. The strike arrives from above and ignores intervening terrain. Tower immunity rules still apply to all three skills.
+
+### Berserker
+
+- Q — Breakthrough: lunges up to 190 units in the aimed direction, damaging every enemy crossed for 25; terrain and structures stop the movement.
+- E — Adrenaline: increases movement speed by 30% and basic-shot damage by 25% for 4 seconds.
+- Right click — Ground Slam: deals 22 damage and slows enemies in a 155-unit radius for 1.8 seconds.
 
 ### Sentinel
 
