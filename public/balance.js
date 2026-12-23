@@ -345,6 +345,38 @@ export const BALANCE = {
         slowDuration: 1.8, // Thời gian làm chậm mục tiêu trúng Ground Slam.
       },
     },
+    mortar: {
+      hp: 88, // Máu thấp; Mortar cần giữ khoảng cách và chọn vị trí an toàn.
+      speed: 98, // Cơ động thấp, phù hợp vai trò pháo binh hạng nặng.
+      radius: 19, // Bán kính hitbox.
+      basic: {
+        damage: 10, // Sát thương đòn thường.
+        cooldown: 0.64, // Nhịp bắn chậm hơn để đổi lấy tầm bắn xa.
+        range: 700, // Tầm bắn thường dài.
+        projectileSpeed: 760,
+        projectileRadius: 3.5,
+      },
+      q: { // Heavy Shell: đạn cầu vồng nổ mạnh tại điểm được chỉ định.
+        cooldown: 10,
+        damage: 38,
+        radius: 112,
+        range: 700,
+        flightBase: 0.38,
+        flightPerUnit: 0.00085,
+      },
+      e: { // Target Marker: đánh dấu khu vực rồi gọi một đợt pháo kích nhỏ.
+        cooldown: 14,
+        damage: 25,
+        radius: 128,
+        range: 650,
+        flightTime: 0.95,
+        slowDuration: 1.5,
+      },
+      rmb: { // Recoil Drive: dùng lực giật pháo để lùi nhanh khỏi nguy hiểm.
+        cooldown: 9,
+        distance: 145,
+      },
+    },
   },
 
   // ===== TRỤ VÀ CĂN CỨ =====
