@@ -94,7 +94,7 @@ export class Game{
   if(!Object.hasOwn(TANKS,type))type='striker';
   const def=TANKS[type],position=spawn(room,team,def.radius);if(!position)throw Error('No free spawn position');
   const t={id:randomUUID(),name:safeName(name),type,team,bot,...position,hp:def.hp,maxHp:def.hp,radius:def.radius,angle:team==='blue'?0:Math.PI,body:team==='blue'?0:Math.PI,
-   kills:0,deaths:0,fireCd:0,dashCd:0,dashTime:0,skillCd:[0,0,0],shield:0,shieldTime:0,boost:0,slow:0,pulseSlow:0,stun:0,armor:0,cloak:0,rangeFlash:0,scope:0,phase:0,overload:0,respawn:0,input:neutral(),lastInput:Date.now(),lastSeen:Date.now(),botTurn:0,botThink:0,path:[],pathIndex:0,pathTimer:0,pathTarget:null,skillThink:[0,0,0],botIntent:neutral(),vx:0,vy:0};
+   kills:0,deaths:0,fireCd:0,dashCd:0,dashTime:0,skillCd:[0,0,0],shield:0,shieldTime:0,guard:0,guardReduction:0,boost:0,slow:0,pulseSlow:0,stun:0,armor:0,cloak:0,rangeFlash:0,scope:0,phase:0,overload:0,respawn:0,input:neutral(),lastInput:Date.now(),lastSeen:Date.now(),botTurn:0,botThink:0,path:[],pathIndex:0,pathTimer:0,pathTarget:null,skillThink:[0,0,0],botIntent:neutral(),vx:0,vy:0};
   room.tanks.set(t.id,t);return t;
  }
  humans(room){return [...room.tanks.values()].filter(t=>!t.bot)}
@@ -170,7 +170,7 @@ export class Game{
   if(target.kind==='tower'&&BALANCE.tower.immuneOutsideRange&&fromTank&&Math.hypot((source.originX??source.x)-target.x,(source.originY??source.y)-target.y)>attackRange(target)){
     this.effect(room,'immune',target.x,target.y,target.team,.55);return;
   }
-  let value=amount*(!target.kind&&target.armor>0?BALANCE.tanks.bulwark.rmb.damageMultiplier:1);
+  let multiplier=!target.kind&&target.armor>0?BALANCE.tanks.bulwark.rmb.damageMultiplier:1;if(!target.kind&&target.guard>0)multiplier*=1-(target.guardReduction||0);let value=amount*multiplier;
   if(!target.kind&&target.shield>0){const used=Math.min(target.shield,value);target.shield-=used;value-=used;this.effect(room,'shield',target.x,target.y,target.team,.2)}
   target.hp=Math.max(0,target.hp-value);
   if(!target.kind&&slow)target.slow=Math.max(target.slow,slow);
@@ -248,6 +248,10 @@ export class Game{
   }else if(t.type==='warden'){
     if(index===0){this.effect(room,'heal',t.x,t.y,team,.65,{size:skill.radius});for(const o of room.tanks.values())if(o.team===team&&o.hp>0&&dist(o,t)<=skill.radius)o.hp=Math.min(o.maxHp,o.hp+skill.heal)}
     else this.fireSkill(room,t,t.angle,skill,'frost',{slow:skill.slowDuration});
+  }else if(t.type==='sentinel'){
+    if(index===0){this.effect(room,'shield',t.x,t.y,team,.65,{size:skill.radius});for(const o of room.tanks.values())if(o.team===team&&o.hp>0&&dist(o,t)<=skill.radius){o.shield=Math.max(o.shield,skill.shield);o.shieldTime=Math.max(o.shieldTime,skill.duration)}}
+    else if(index===1){const ally=[...room.tanks.values()].filter(o=>o.team===team&&o.hp>0&&dist(o,t)<=skill.range).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]??t;ally.guard=Math.max(ally.guard||0,skill.duration);ally.guardReduction=Math.max(ally.guardReduction||0,skill.damageReduction);this.effect(room,'guardian',ally.x,ally.y,team,.6)}
+    else{this.effect(room,'shock',t.x,t.y,team,.5,{size:skill.radius});for(const o of enemiesOf(room,t))if(dist(t,o)<=skill.radius&&lineOfSight(room,t,o)){const a=Math.atan2(o.y-t.y,o.x-t.x);this.move(room,o,Math.cos(a)*skill.knockback,Math.sin(a)*skill.knockback);this.damage(room,o,skill.damage,t)}}
   }
   return true;
  }
@@ -282,13 +286,13 @@ export class Game{
     const needHeal=needSupport(warden.q.radius),needShield=needSupport(warden.rmb.radius);
     const def=TANKS[t.type],skillInRange=index=>canSee&&d<Math.min(fireRange,def.skills[index].range??def.skills[index].castRange??Infinity);
     const relevant=[
-      t.type==='warden'?needHeal:t.type==='bulwark'?!!threat&&d<330:t.type==='scout'?d>155&&d<480&&!retreat:skillInRange(0),
-      t.type==='bulwark'?d<BALANCE.tanks.bulwark.e.radius-2:t.type==='scout'?!!threat&&d<150:skillInRange(1),
-      t.type==='warden'?needShield:t.type==='bulwark'?!!threat&&d<330:t.type==='scout'?!!threat&&d<220:skillInRange(2)
+      t.type==='warden'?needHeal:t.type==='sentinel'?needSupport(BALANCE.tanks.sentinel.q.radius):t.type==='bulwark'?!!threat&&d<330:t.type==='scout'?d>155&&d<480&&!retreat:skillInRange(0),
+      t.type==='sentinel'?needSupport(BALANCE.tanks.sentinel.e.range):t.type==='bulwark'?d<BALANCE.tanks.bulwark.e.radius-2:t.type==='scout'?!!threat&&d<150:skillInRange(1),
+      t.type==='warden'?needShield:t.type==='sentinel'?d<BALANCE.tanks.sentinel.rmb.radius:t.type==='bulwark'?!!threat&&d<330:t.type==='scout'?!!threat&&d<220:skillInRange(2)
     ];
     const use=[false,false,false];
     for(let i=0;i<3;i++){
-      if(cfg.skill&&(t.skillCd[i]||0)<=0&&t.skillThink[i]<=0&&relevant[i]&&(canSee||t.type==='warden'&&(i===0||i===2))){
+      if(cfg.skill&&(t.skillCd[i]||0)<=0&&t.skillThink[i]<=0&&relevant[i]&&(canSee||t.type==='warden'&&(i===0||i===2)||t.type==='sentinel'&&(i===0||i===1))){
         use[i]=Math.random()<cfg.skillChance;t.skillThink[i]=cfg.skillInterval;
       }
     }
@@ -388,7 +392,7 @@ export class Game{
    for(const t of room.tanks.values()){
     const def=TANKS[t.type];if(t.hp<=0){t.respawn-=dt;if(t.respawn<=0)this.resetTank(room,t);continue}
     const i=t.bot?this.botInput(room,t,dt):now-t.lastInput>350?neutral(t.angle):t.input;
-    for(const key of ['fireCd','dashCd','dashTime','shieldTime','boost','slow','pulseSlow','stun','armor','cloak','rangeFlash','scope','phase','overload'])t[key]=Math.max(0,t[key]-dt);
+    for(const key of ['fireCd','dashCd','dashTime','shieldTime','boost','slow','pulseSlow','stun','armor','cloak','rangeFlash','scope','phase','overload'])t[key]=Math.max(0,t[key]-dt);t.guard=Math.max(0,(t.guard||0)-dt);if(t.guard===0)t.guardReduction=0;
     if(t.shieldTime===0)t.shield=0;t.skillCd=t.skillCd.map(cd=>Math.max(0,cd-dt));t.angle=i.angle;
     if(t.stun>0){t.vx=t.vy=0;t.dashTime=0;continue}
     if(i.q)this.cast(room,t,0,i);if(i.e)this.cast(room,t,1,i);if(i.r)this.cast(room,t,2,i);
