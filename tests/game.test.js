@@ -89,7 +89,7 @@ test('expired last client frees room and session',()=>{
  assert.equal(g.rooms.size,0);assert.equal(g.sessions.size,0);
 });
 
-import {TANKS,MODES,MAX_BOTS,BALANCE} from '../public/config.js';
+import {TANKS,MODES,MAX_BOTS} from '../public/config.js';
 import {findPath} from '../server/game.js';
 
 test('bot counts and difficulties are server validated for every mode',()=>{
