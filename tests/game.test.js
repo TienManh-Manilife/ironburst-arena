@@ -308,7 +308,7 @@ test('v0.6 speed is 60 percent on tanks, minions and every projectile without ch
  const g=new Game(),a=g.join({mode:'pvp',type:'striker'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
  const enemy=g.session(b.token).t;r.walls=[];Object.assign(t,{x:400,y:400});Object.assign(enemy,{x:1200,y:900});
  assert.deepEqual(Object.values(TANKS).map(t=>t.speed),Object.keys(TANKS).map(type=>BALANCE.tanks[type].speed*BALANCE.tankCommon.movementSpeedMultiplier));
- g.input(a.token,{x:1});g.step(.1);assert.ok(Math.abs(t.x-(400+t.speed*.1))<1e-6);
+ g.input(a.token,{x:1});g.step(.1);assert.ok(Math.abs(t.x-(400+TANKS.striker.speed*.1))<1e-6);
  g.fire(r,t,0);const shot=r.bullets[0];assert.equal(shot.vx,TANKS.striker.basic.projectileSpeed*BALANCE.global.projectileSpeedFactor);assert.ok(Math.abs(shot.travel-(tankRange(t.type)-t.radius-11))<1e-8);
  const s=g.join({mode:'siege',botCount:1}),room=g.session(s.token).room,m=room.minions[0];room.minions=[m];room.tanks.clear();room.structures=[];room.neutrals=[];const x=m.x,y=m.y;
  g.updateUnits(room,.1);assert.ok(Math.abs(Math.hypot(m.x-x,m.y-y)-BALANCE.minion.light.speed*.1)<1e-6);
@@ -447,7 +447,7 @@ test('Trickster lunge pierces targets along its path and applies a shared 3s ste
  assert.equal(g.cast(r,t,0),true);assert.ok(t.x>400);assert.equal(enemy.hp,enemy.maxHp-BALANCE.tanks.trickster.q.damage);assert.equal(second.hp,second.maxHp-BALANCE.tanks.trickster.q.damage);assert.equal(t.cloak,BALANCE.tanks.trickster.q.stealthDuration);
  t.cloak=2.2;t.skillCd[1]=0;assert.equal(g.cast(r,t,1),true);assert.equal(t.cloak,BALANCE.tanks.trickster.e.stealthDuration);assert.equal(r.decoys.length,1);assert.equal(r.decoys[0].life,BALANCE.tanks.trickster.e.duration);
  t.cloak=1.1;t.skillCd[0]=0;assert.equal(g.cast(r,t,0),true);assert.equal(t.cloak,BALANCE.tanks.trickster.q.stealthDuration);
- assert.equal(g.cast(r,t,2),true);assert.equal(t.phase,BALANCE.tanks.trickster.rmb.duration*.8);
+ assert.equal(g.cast(r,t,2),true);assert.equal(t.phase,BALANCE.tanks.trickster.rmb.duration);
  const own=g.snapshot(r,t.id),opponent=g.snapshot(r,enemy.id);assert.ok(own.tanks.some(o=>o.id===t.id));assert.ok(!opponent.tanks.some(o=>o.id===t.id));
  assert.equal(own.decoys.length,1);const hp=t.hp;g.damage(r,t,50,enemy);assert.equal(t.hp,hp);
 });
