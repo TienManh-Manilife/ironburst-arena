@@ -111,6 +111,7 @@ All bots route around terrain with A* and target opposing objectives in Siege. B
 | Scout | Flanker | 79 | 156 | 8 | Phase Lunge (7s) | Trip Mine (11s) | Cloaking (13s) |
 | Warden | Support | 96 | 114 | 9.5 | Repair Field (12s) | Frost Lance (9s) | Team Shield (12s) |
 | Transformer | Control | 105 | 117 | 10 | Orbital Strike (14s) | Energy Cannon (8s) | Piercing Pulse (6s) |
+| Sentinel | Defensive Support | 120 | 100 | 10 | Aegis Field (13s) | Guardian Link (15s) | Repulse Pulse (12s) |
 
 ### Transformer
 
@@ -118,6 +119,12 @@ All bots route around terrain with A* and target opposing objectives in Siege. B
 - Right click: Piercing Pulse, 20 damage per enemy hit, each enemy hit once per round; slows movement by 25% for 3 seconds. Walls stop the projectile.
 - E: Energy Cannon, 30 damage to the first target, stunned for 1 second.
 - Q: Orbital Strike, 40 damage in an 85-unit radius centered on the cursor; if the cursor lies outside the basic firing range, the strike center is clamped to that range along the cursor direction. The strike arrives from above and ignores intervening terrain. Tower immunity rules still apply to all three skills.
+
+### Sentinel
+
+- Q — Aegis Field: grants 35 shield HP to Sentinel and allies within 165 units for 4 seconds.
+- E — Guardian Link: selects the lowest-health-percentage ally within 260 units and reduces incoming damage by 35% for 3.5 seconds. If no ally is in range, Sentinel protects itself.
+- Right click — Repulse Pulse: deals 16 damage and pushes enemies away within 175 units; walls and collisions limit displacement.
 
 ### New right-click abilities for existing tanks
 
