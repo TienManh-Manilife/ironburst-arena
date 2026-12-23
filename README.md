@@ -1,5 +1,9 @@
 # Ironburst Arena — v0.6.1
 
+```
+Web public: https://tienmanh-manilife.github.io/ironburst-arena
+```
+
 Original browser-based 2D tactical tank game for private local/LAN play. Original procedural artwork, tank designs, skill names, maps and synthesized arcade audio; no third-party game assets or runtime network assets.
 
 ## Quick start (Docker Desktop)
