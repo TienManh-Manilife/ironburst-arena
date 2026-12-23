@@ -435,9 +435,9 @@ test('Trickster lunge pierces targets along its path and applies a shared 3s ste
  r.walls=[];Object.assign(t,{x:400,y:450,angle:0});Object.assign(enemy,{x:465,y:450});
  const second=g.addTank(r,'second','bulwark','red');Object.assign(second,{x:510,y:450});
  assert.equal(g.cast(r,t,0),true);assert.ok(t.x>400);assert.equal(enemy.hp,enemy.maxHp-28);assert.equal(second.hp,second.maxHp-28);assert.equal(t.cloak,3);
- t.cloak=2.2;t.skillCd[1]=0;assert.equal(g.cast(r,t,1),true);assert.equal(t.cloak,3);assert.equal(r.decoys.length,1);assert.equal(r.decoys[0].life,3);
- t.cloak=1.1;t.skillCd[0]=0;assert.equal(g.cast(r,t,0),true);assert.equal(t.cloak,3);
- assert.equal(g.cast(r,t,2),true);assert.equal(t.phase,.8);
+ t.cloak=2.2;t.skillCd[1]=0;assert.equal(g.cast(r,t,1),true);assert.equal(t.cloak,BALANCE.tanks.trickster.e.stealthDuration);assert.equal(r.decoys.length,1);assert.equal(r.decoys[0].life,BALANCE.tanks.trickster.e.duration);
+ t.cloak=1.1;t.skillCd[0]=0;assert.equal(g.cast(r,t,0),true);assert.equal(t.cloak,BALANCE.tanks.trickster.q.stealthDuration);
+ assert.equal(g.cast(r,t,2),true);assert.equal(t.phase,BALANCE.tanks.trickster.rmb.duration*.8);
  const own=g.snapshot(r,t.id),opponent=g.snapshot(r,enemy.id);assert.ok(own.tanks.some(o=>o.id===t.id));assert.ok(!opponent.tanks.some(o=>o.id===t.id));
  assert.equal(own.decoys.length,1);const hp=t.hp;g.damage(r,t,50,enemy);assert.equal(t.hp,hp);
 });
