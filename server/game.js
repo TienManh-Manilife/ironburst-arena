@@ -201,7 +201,7 @@ export class Game{
     return true;
   }
   if(t.type==='sniper'){
-    if(index===0)this.fireSkill(room,t,t.angle,skill,'charged');
+    if(index===0)this.fireSkill(room,t,t.angle,skill,'charged',{piercing:true});
     else if(index===1){t.scope=skill.duration;this.effect(room,'scope',t.x,t.y,team,.5)}
     else{this.effect(room,'blink',t.x,t.y,team,.35);this.move(room,t,-Math.cos(t.angle)*skill.distance,-Math.sin(t.angle)*skill.distance);this.effect(room,'blink',t.x,t.y,team,.35)}
   }else if(t.type==='summoner'){
