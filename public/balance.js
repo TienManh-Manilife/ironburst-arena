@@ -290,6 +290,34 @@ export const BALANCE = {
         duration: 1, // Thời gian duy trì Phase Shift.
       },
     },
+    sentinel: {
+      hp: 120, // Máu tối đa của Sentinel; thiên về bảo vệ và đứng tuyến trước.
+      speed: 100, // Tốc độ di chuyển cơ bản của Sentinel.
+      radius: 21, // Bán kính hitbox của Sentinel.
+      basic: { // Đòn đánh thường cân bằng giữa sát thương và nhịp bắn.
+        damage: 10, // Sát thương mỗi viên đạn thường.
+        cooldown: 0.58, // Thời gian giữa hai phát bắn thường.
+        range: 525, // Tầm bay tối đa của đạn thường.
+      },
+      q: { // Aegis Field: cấp lá chắn cho đồng đội ở gần Sentinel.
+        cooldown: 13, // Thời gian hồi kỹ năng Q.
+        shield: 35, // Lượng sát thương lá chắn hấp thụ cho mỗi đồng minh.
+        duration: 4, // Thời gian lá chắn tồn tại.
+        radius: 165, // Bán kính cấp lá chắn tính từ Sentinel.
+      },
+      e: { // Guardian Link: giảm sát thương cho đồng minh yếu máu nhất trong tầm.
+        cooldown: 15, // Thời gian hồi kỹ năng E.
+        duration: 3.5, // Thời gian hiệu lực liên kết bảo hộ.
+        damageReduction: 0.35, // Tỷ lệ sát thương bị giảm; 0.35 = giảm 35%.
+        range: 260, // Bán kính chọn đồng minh nhận liên kết.
+      },
+      rmb: { // Repulse Pulse: gây sát thương và đẩy lùi kẻ địch quanh Sentinel.
+        cooldown: 12, // Thời gian hồi kỹ năng chuột phải.
+        damage: 16, // Sát thương gây ra cho mỗi kẻ địch trúng xung lực.
+        radius: 175, // Bán kính tác động tính từ Sentinel.
+        knockback: 85, // Quãng đường đẩy lùi tối đa; vật cản và va chạm vẫn giới hạn di chuyển.
+      },
+    },
   },
 
   // ===== TRỤ VÀ CĂN CỨ =====
