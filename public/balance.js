@@ -345,7 +345,6 @@ export const BALANCE = {
         slowDuration: 1.8, // Thời gian làm chậm mục tiêu trúng Ground Slam.
       },
     },
-    },
   },
 
   // ===== TRỤ VÀ CĂN CỨ =====
