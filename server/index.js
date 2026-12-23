@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Game,TICK_RATE } from './game.js';
 const PUBLIC=new URL('../public/',import.meta.url);
 const assets={'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/balance.js':['balance.js','text/javascript; charset=utf-8'],'/config.js':['config.js','text/javascript; charset=utf-8'],'/camera.js':['camera.js','text/javascript; charset=utf-8'],'/render.js':['render.js','text/javascript; charset=utf-8'],'/audio.js':['audio.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
-const allowedOrigins=new Set((process.env.CORS_ALLOWED_ORIGINS||'').split(',').map(value=>value.trim()).filter(Boolean));
+const allowedOrigins=new Set(['https://tienmanh-manilife.github.io',...(process.env.CORS_ALLOWED_ORIGINS||'').split(',').map(value=>value.trim()).filter(Boolean)]);
 function applyCors(req,res){
   const origin=req.headers.origin;
   if(!origin)return true;
