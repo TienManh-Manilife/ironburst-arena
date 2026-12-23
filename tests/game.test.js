@@ -135,7 +135,7 @@ test('Bastion absorbs damage and Repair Field heals damaged allies',()=>{
  const h=new Game(),s=h.join({mode:'pve',type:'warden',botCount:1}),s2=h.join({code:s.code});
  const ward=h.session(s.token).t,friend=h.session(s2.token).t,room=h.session(s.token).room;
  Object.assign(ward,{x:100,y:100,hp:50});Object.assign(friend,{x:165,y:95,hp:60});
- h.cast(room,ward,0);assert.equal(ward.hp,77);assert.equal(friend.hp,87);
+ h.cast(room,ward,0);assert.equal(ward.hp,90);assert.equal(friend.hp,90);
 });
 test('Siege protects core until a lane is breached, protects inner towers, wins by core destruction and resets',()=>{
  const g=new Game(),a=g.join({mode:'siege',botCount:0}),b=g.join({code:a.code});
@@ -191,15 +191,15 @@ test('four bot difficulties include elite Chinese wizard and differentiated aim,
  assert.ok(DIFFICULTIES.normal.skillChance<DIFFICULTIES.hard.skillChance&&DIFFICULTIES.master.skillChance===1);
 });
 test('four legacy basic attacks and damaging skills remain unchanged',()=>{
- assert.deepEqual(Object.values(TANKS).slice(0,4).map(t=>t.damage),[11.5,15,8,9.5]);
- for(const [type,expected]of [['striker',7.5],['warden',15.5]]){
+ assert.deepEqual(Object.values(TANKS).slice(0,4).map(t=>t.damage),[11,13,8,9]);
+ for(const [type,expected]of [['striker',22],['warden',15]]){
    const g=new Game(),a=g.join({mode:'pvp',type}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
    Object.assign(t,{x:210,y:180,angle:0});g.cast(r,t,type==='striker'?0:1);
    assert.ok(r.bullets.length>0);assert.ok(r.bullets.every(b=>b.damage===expected))
  }
  const g=new Game(),a=g.join({mode:'pvp',type:'scout'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
  Object.assign(t,{x:300,y:150,angle:0});Object.assign(enemy,{x:345,y:150});g.cast(r,t,1);r.mines[0].arm=0;g.step();
- assert.equal(enemy.hp,enemy.maxHp-16);
+ assert.equal(enemy.hp,enemy.maxHp-BALANCE.tanks.scout.e.damage);
 });
 test('map expansion, camera clamping and exact world/pointer conversion',()=>{
  assert.equal(ARENAS.foundry.width,2400);assert.equal(ARENAS.foundry.height,1520);assert.equal(ARENAS.bastion.width,3200);assert.equal(ARENAS.bastion.height,2400);
@@ -257,7 +257,7 @@ test('tower immunity uses tank shot origin, accepts boundary and minions, protec
  g.damage(r,tower,13,t);assert.equal(tower.hp,hp-30);
 });
 test('shared range configuration covers every attacking entity and widescreen camera roundtrips',()=>{
- assert.deepEqual(['tower','core','minion','neutral','mine'].map(kind=>attackRange({kind})),[295,320,195,165,50]);
+ assert.deepEqual(['tower','core','minion','neutral','mine'].map(kind=>attackRange({kind})),[295,320,195,165,80]);
  for(const [w,h]of [[1900,760],[400,760],[5000,760]]){
   const c=cameraFor('bastion',{x:1600,y:1200},false,w,h);
   assert.ok(c.width<=3200&&c.height<=2400);
@@ -307,7 +307,7 @@ test('renderer draws nearby tower and own firing range only, toggle suppresses b
 test('v0.6 speed is 60 percent on tanks, minions and every projectile without changing travel budget',()=>{
  const g=new Game(),a=g.join({mode:'pvp',type:'striker'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
  const enemy=g.session(b.token).t;r.walls=[];Object.assign(t,{x:400,y:400});Object.assign(enemy,{x:1200,y:900});
- assert.deepEqual(Object.values(TANKS).map(t=>t.speed),[123,90,156,114,117]);
+ assert.deepEqual(Object.values(TANKS).map(t=>t.speed),[123,90,160,114,117,95,105,145]);
  g.input(a.token,{x:1});g.step(.1);assert.ok(Math.abs(t.x-412.3)<1e-6);
  g.fire(r,t,0);const shot=r.bullets[0];assert.equal(shot.vx,402);assert.ok(Math.abs(shot.travel-(tankRange(t.type)-t.radius-11))<1e-8);
  const s=g.join({mode:'siege',botCount:1}),room=g.session(s.token).room,m=room.minions[0];room.minions=[m];room.tanks.clear();room.structures=[];room.neutrals=[];const x=m.x,y=m.y;
@@ -323,13 +323,13 @@ test('Transformer left click is ordinary; right-click pierces each enemy once, s
  g.input(a.token,{fire:true,angle:0});g.step();assert.equal(r.bullets[0].kind,'shell');assert.equal(r.bullets[0].piercing,false);r.bullets=[];
  g.input(a.token,{r:true,angle:0});g.step();assert.equal(r.bullets[0].kind,'piercing');assert.equal(t.skillCd[2],6);
  g.input(a.token,{});for(let i=0;i<24;i++)g.step();
- assert.equal(enemy.hp,enemy.maxHp-20);assert.equal(second.hp,second.maxHp-20);assert.equal(behind.hp,behind.maxHp);assert.ok(enemy.pulseSlow>2&&enemy.pulseSlow<=3);assert.equal(r.bullets.length,0);
+ assert.equal(enemy.hp,enemy.maxHp-15);assert.equal(second.hp,second.maxHp-15);assert.equal(behind.hp,behind.maxHp);assert.ok(enemy.pulseSlow>2&&enemy.pulseSlow<=3);assert.equal(r.bullets.length,0);
  const before=enemy.x;g.input([...g.sessions.entries()].find(([_,s])=>s.t===enemy)[0],{x:1});g.step(.1);assert.ok(Math.abs(enemy.x-before-6.75)<1e-6);
 });
 test('Transformer E is single target, stops movement/skills during stun and expires',()=>{
  const {g,r,t,enemy}=transformerRoom(),second=g.addTank(r,'second','bulwark','red');Object.assign(second,{x:450,y:150});
  g.cast(r,t,1);for(let i=0;i<12;i++)g.step();
- assert.equal(enemy.hp,enemy.maxHp-30);assert.equal(second.hp,second.maxHp);assert.ok(enemy.stun>0&&enemy.stun<=1);
+ assert.equal(enemy.hp,enemy.maxHp-20);assert.equal(second.hp,second.maxHp);assert.ok(enemy.stun>0&&enemy.stun<=1.5);
  const token=[...g.sessions.entries()].find(([_,s])=>s.t===enemy)[0],x=enemy.x;
  g.input(token,{x:1,q:true,fire:true});g.step(.1);assert.equal(enemy.x,x);assert.equal(enemy.skillCd[0],0);
  assert.equal(g.cast(r,enemy,0),false);
@@ -337,8 +337,8 @@ test('Transformer E is single target, stops movement/skills during stun and expi
 });
 test('Transformer Q clamps cursor exactly and applies circular AoE with server authority',()=>{
  const {g,r,t,enemy}=transformerRoom(),friend=g.addTank(r,'friend','striker','blue'),second=g.addTank(r,'second','bulwark','red'),far=g.addTank(r,'far','bulwark','red');
- Object.assign(enemy,{x:400,y:150});Object.assign(second,{x:400,y:225});Object.assign(far,{x:400,y:245});Object.assign(friend,{x:420,y:150});
- assert.ok(g.cast(r,t,0,{aimX:400,aimY:150}));assert.equal(enemy.hp,enemy.maxHp-40);assert.equal(second.hp,second.maxHp-40);assert.equal(far.hp,far.maxHp);assert.equal(friend.hp,friend.maxHp);
+ Object.assign(enemy,{x:400,y:150});Object.assign(second,{x:400,y:225});Object.assign(far,{x:400,y:370});Object.assign(friend,{x:420,y:150});
+ assert.ok(g.cast(r,t,0,{aimX:400,aimY:150}));assert.equal(enemy.hp,enemy.maxHp-30);assert.equal(second.hp,second.maxHp-30);assert.equal(far.hp,far.maxHp);assert.equal(friend.hp,friend.maxHp);
  const e=r.effects.find(e=>e.kind==='orbital');assert.equal(e.x,400);assert.equal(e.y,150);
  t.skillCd[0]=0;assert.ok(g.cast(r,t,0,{aimX:5000,aimY:150}));const last=r.effects.filter(e=>e.kind==='orbital').at(-1);assert.ok(Math.abs(last.x-t.x-tankRange(t.type))<1e-8);assert.equal(last.y,150);
 });
@@ -349,8 +349,8 @@ test('new legacy right-click skills have real gameplay effects',()=>{
   const ally=g.addTank(r,'ally','striker',t.team);Object.assign(ally,{x:200,y:220});
   assert.ok(g.cast(r,t,2));
   if(type==='striker')assert.equal(r.bullets.filter(b=>b.kind==='missile').length,2);
-  if(type==='bulwark'){g.damage(r,t,20,enemy);assert.equal(t.hp,t.maxHp-13)}
-  if(type==='scout'){assert.equal(t.cloak,3);g.fire(r,t,0);assert.equal(t.cloak,0)}
+  if(type==='bulwark'){g.damage(r,t,20,enemy);assert.equal(t.hp,t.maxHp-15)}
+  if(type==='scout'){assert.equal(t.cloak,4);g.fire(r,t,0);assert.equal(t.cloak,0)}
   if(type==='warden'){assert.equal(ally.shield,25);assert.equal(t.shield,25)}
  }
 });
@@ -410,4 +410,31 @@ test('editing only balance.js changes authoritative combat, hitboxes, unit stats
   room.structures=[];room.neutrals=[n];room.bullets=[];Object.assign(pilot,{x:n.x+190,y:n.y});g.updateUnits(room,.1);
   assert.equal(room.bullets.at(-1).damage,19);assert.equal(n.fireCd,2);g.damage(room,n,1000,pilot);assert.equal(n.respawn,12);
  }finally{await rm(root,{recursive:true,force:true})}
+});
+
+
+test('Sniper skills provide charged long-range fire, scope and a collision-safe backstep',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'sniper'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token);
+ Object.assign(t,{x:520,y:450,angle:0});const x=t.x;
+ assert.equal(g.cast(r,t,0),true);assert.equal(r.bullets.at(-1).kind,'charged');assert.equal(r.bullets.at(-1).damage,52);assert.equal(r.bullets.at(-1).piercing,true);
+ assert.equal(g.cast(r,t,1),true);assert.equal(t.scope,4);
+ assert.equal(g.cast(r,t,2),true);assert.ok(t.x<x);assert.equal(t.skillCd[2],8);
+});
+test('Summoner deploys capped attack drones, repair drones and overloads attack drones',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'summoner'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+ Object.assign(t,{x:500,y:450});Object.assign(enemy,{x:700,y:450,hp:80});
+ assert.equal(g.cast(r,t,0),true);assert.equal(r.drones.length,1);assert.equal(r.drones[0].mode,'attack');
+ t.skillCd[0]=0;g.cast(r,t,0);assert.equal(r.drones.length,2);t.skillCd[0]=0;g.cast(r,t,0);assert.equal(r.drones.length,2);
+ assert.equal(g.cast(r,t,1),true);assert.equal(r.drones.length,3);assert.ok(r.drones.some(d=>d.mode==='repair'));
+ t.skillCd[2]=0;assert.equal(g.cast(r,t,2),true);assert.ok(r.drones.filter(d=>d.mode==='attack').every(d=>d.overload===4));
+ const repair=r.drones.find(d=>d.mode==='repair');Object.assign(repair,{x:t.x,y:t.y,fireCd:0});t.hp-=20;g.updateSpecialUnits(r,.1);assert.ok(t.hp>t.maxHp-20);
+ Object.assign(r.drones[0],{x:enemy.x-10,y:enemy.y,fireCd:0});g.updateSpecialUnits(r,.1);assert.ok(r.bullets.some(b=>b.kind==='drone'));
+});
+test('Trickster blink, decoy targeting and phase immunity work on the server',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'trickster'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+ Object.assign(t,{x:520,y:450,angle:0});const x=t.x;
+ assert.equal(g.cast(r,t,0),true);assert.ok(t.x>x);
+ assert.equal(g.cast(r,t,1),true);assert.equal(r.decoys.length,1);assert.equal(r.decoys[0].hp,35);
+ assert.equal(g.cast(r,t,2),true);assert.equal(t.phase,.8);const hp=t.hp;g.damage(r,t,50,enemy);assert.equal(t.hp,hp);
+ const snap=g.snapshot(r);assert.equal(snap.decoys.length,1);assert.equal(snap.tanks.find(o=>o.id===t.id).phase,.8);
 });

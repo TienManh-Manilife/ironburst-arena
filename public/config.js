@@ -27,6 +27,19 @@ const meta={
     skill('Orbital Strike','☄',q,`Tia năng lượng tại vị trí chuột, tầm ${q.castRange??'bắn thường'}, bán kính ${q.radius}, ${q.damage} sát thương.`),
     skill('Energy Cannon','◆',e,`Đạn đơn mục tiêu ${e.damage} sát thương, choáng ${e.stunDuration} giây.`),
     skill('Piercing Pulse','⇢',rmb,`Đạn ${rmb.piercing?'xuyên địch':'đơn mục tiêu'}, ${rmb.damage} sát thương mỗi mục tiêu, làm chậm ${pct(1-rmb.slowMultiplier)}% trong ${rmb.slowDuration} giây; bị chặn bởi vật cản.`)]},
+
+  sniper:{name:'Sniper',role:'Long-range DPS',color:'#e8a0a0',skills:({q,e,rmb})=>[
+    skill('Charged Shot','◎',q,`Tích lực và bắn xuyên, gây ${q.damage} sát thương.`),
+    skill('Recon Scope','⌖',e,`Tăng ${pct((e.damageMultiplier-1))}% sát thương và ${pct((e.rangeMultiplier-1))}% tầm bắn trong ${e.duration}s.`),
+    skill('Backstep','↙',rmb,`Lùi nhanh ${rmb.distance} đơn vị theo hướng ngược lại.`)]},
+  summoner:{name:'Summoner',role:'Drone Commander',color:'#9b9cf5',skills:({q,e,rmb})=>[
+    skill('Deploy Drone','◈',q,`Triệu hồi drone tấn công tự động trong ${q.lifetime}s; tối đa ${q.maxActive}.`),
+    skill('Repair Drone','✚',e,`Drone hồi ${e.heal} HP mỗi giây cho đồng minh trong bán kính ${e.radius}.`),
+    skill('Overload','⚡',rmb,`Tăng sát thương drone ${pct(rmb.damageMultiplier-1)}% và tốc độ bắn trong ${rmb.duration}s.`)]},
+  trickster:{name:'Trickster',role:'Mobility & Deception',color:'#c18cf2',skills:({q,e,rmb})=>[
+    skill('Blink','✧',q,`Dịch chuyển tối đa ${q.distance} đơn vị theo hướng ngắm.`),
+    skill('Decoy','◇',e,`Tạo phân thân có ${e.hp} HP tồn tại ${e.duration}s.`),
+    skill('Phase Shift','◌',rmb,`Miễn nhiễm sát thương trong ${rmb.duration}s.`)]},
 };
 export const TANKS=Object.fromEntries(Object.entries(BALANCE.tanks).map(([type,def])=>{
   const basic={...BALANCE.tankCommon.basic,...def.basic},base={...BALANCE.tankCommon,...def,basic,dash:{...BALANCE.tankCommon.dash,...def.dash}};

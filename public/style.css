@@ -41,3 +41,6 @@ body{display:block}
 
 /* v0.6: three abilities plus dash */
 #livePanel .live-skills{grid-template-columns:repeat(4,minmax(0,1fr))}#livePanel{width:min(320px,45vw)}#livePanel .skill-button strong{overflow-wrap:anywhere}
+
+/* Three additional tank classes */
+.tank-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tank-card{min-width:0}.tank-card b,.tank-card small{max-width:100%;overflow-wrap:anywhere}
