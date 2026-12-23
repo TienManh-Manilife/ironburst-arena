@@ -209,8 +209,21 @@ export class Game{
     else if(index===1){if(!room.drones.some(d=>d.owner===t.id&&d.mode==='repair'))room.drones.push({id:randomUUID(),kind:'drone',type:'summoner',mode:'repair',owner:t.id,team,x:t.x,y:t.y,life:skill.lifetime,fireCd:0,angle:Math.random()*Math.PI*2,heal:skill.heal,radius:skill.radius})}
     else{for(const d of room.drones)if(d.owner===t.id&&d.mode==='attack')d.overload=skill.duration;this.effect(room,'overload',t.x,t.y,team,.5)}
   }else if(t.type==='trickster'){
-    if(index===0){this.effect(room,'blink',t.x,t.y,team,.35);this.move(room,t,Math.cos(t.angle)*skill.distance,Math.sin(t.angle)*skill.distance);this.effect(room,'blink',t.x,t.y,team,.35)}
-    else if(index===1){const x=t.x-Math.cos(t.angle)*34,y=t.y-Math.sin(t.angle)*34;room.decoys.push({id:randomUUID(),kind:'decoy',owner:t.id,team,x,y,angle:t.angle,hp:skill.hp,maxHp:skill.hp,life:skill.duration,radius:t.radius});this.effect(room,'decoy',x,y,team,.5)}
+    if(index===0){
+      const sx=t.x,sy=t.y,dx=Math.cos(t.angle)*skill.distance,dy=Math.sin(t.angle)*skill.distance;
+      this.effect(room,'blink',sx,sy,team,.35);
+      this.move(room,t,dx,dy);
+      const ex=t.x,ey=t.y,vx=ex-sx,vy=ey-sy,len2=vx*vx+vy*vy;
+      for(const target of enemiesOf(room,t)){
+        const u=len2>0?clamp(((target.x-sx)*vx+(target.y-sy)*vy)/len2,0,1):0;
+        const px=sx+u*vx,py=sy+u*vy;
+        if(Math.hypot(target.x-px,target.y-py)<=skill.trailRadius+target.radius)this.damage(room,target,skill.damage,t);
+      }
+      t.cloak=skill.cloakDuration;
+      this.effect(room,'blink',ex,ey,team,.35);
+      this.effect(room,'cloak',ex,ey,team,.45);
+    }
+    else if(index===1){const x=t.x-Math.cos(t.angle)*34,y=t.y-Math.sin(t.angle)*34;room.decoys.push({id:randomUUID(),kind:'decoy',owner:t.id,team,x,y,angle:t.angle,hp:skill.hp,maxHp:skill.hp,life:skill.duration,radius:t.radius});t.cloak=skill.cloakDuration;this.effect(room,'decoy',x,y,team,.5);this.effect(room,'cloak',t.x,t.y,team,.45)}
     else{t.phase=skill.duration;this.effect(room,'phase',t.x,t.y,team,.5)}
   }else if(t.type==='transformer'){
     if(index===1)this.fireSkill(room,t,t.angle,skill,'energy',{stun:skill.stunDuration});
