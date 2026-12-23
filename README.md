@@ -59,7 +59,7 @@ transformer: {
 docker compose up -d --build
 ```
 
-For development, restart `npm start`. Run `npm test` to check the original default balance; some regression tests intentionally assert the v0.6 default numbers, so custom balance values may require updating those assertions.
+For development, restart `npm start`. Run `npm test` after each balance edit. Tests for tunable combat values should derive expected results from `public/balance.js`, so changing damage, cooldown, range, speed or duration does not require manually changing matching test constants. A small number of tests intentionally pin fixed mechanics or map invariants; update those only when the underlying design rule is deliberately changed.
 
 ## v0.6.0 — Transformer, contextual ranges and slower combat
 
