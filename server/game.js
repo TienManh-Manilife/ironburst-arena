@@ -195,6 +195,9 @@ export class Game{
     else if(t.type==='scout'){t.cloak=skill.duration;this.effect(room,'cloak',t.x,t.y,team,.4)}
     else if(t.type==='warden'){for(const o of room.tanks.values())if(o.team===team&&o.hp>0&&dist(o,t)<=skill.radius){o.shield=Math.max(o.shield,skill.shield);o.shieldTime=Math.max(o.shieldTime,skill.duration);this.effect(room,'shield',o.x,o.y,team,.4)}}
     else if(t.type==='transformer')this.fireSkill(room,t,t.angle,skill,'piercing',{pulseSlow:skill.slowDuration,piercing:skill.piercing});
+    else if(t.type==='sniper'){this.effect(room,'blink',t.x,t.y,team,.35);this.move(room,t,-Math.cos(t.angle)*skill.distance,-Math.sin(t.angle)*skill.distance);this.effect(room,'blink',t.x,t.y,team,.35)}
+    else if(t.type==='summoner'){for(const d of room.drones)if(d.owner===t.id&&d.mode==='attack')d.overload=skill.duration;this.effect(room,'overload',t.x,t.y,team,.5)}
+    else if(t.type==='trickster'){t.phase=skill.duration;this.effect(room,'phase',t.x,t.y,team,.5)}
     return true;
   }
   if(t.type==='sniper'){
