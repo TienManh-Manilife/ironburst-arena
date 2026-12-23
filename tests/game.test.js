@@ -416,7 +416,7 @@ test('editing only balance.js changes authoritative combat, hitboxes, unit stats
 test('Sniper skills provide charged long-range fire, scope and a collision-safe backstep',()=>{
  const g=new Game(),a=g.join({mode:'pvp',type:'sniper'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token);
  Object.assign(t,{x:500,y:400,angle:0});const x=t.x;
- assert.equal(g.cast(r,t,0),true);assert.equal(r.bullets.at(-1).kind,'charged');assert.equal(r.bullets.at(-1).damage,52);
+ assert.equal(g.cast(r,t,0),true);assert.equal(r.bullets.at(-1).kind,'charged');assert.equal(r.bullets.at(-1).damage,52);assert.equal(r.bullets.at(-1).piercing,true);
  assert.equal(g.cast(r,t,1),true);assert.equal(t.scope,4);
  assert.equal(g.cast(r,t,2),true);assert.ok(t.x<x);assert.equal(t.skillCd[2],8);
 });
