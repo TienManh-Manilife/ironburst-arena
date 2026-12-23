@@ -1,117 +1,374 @@
 // IRONBURST ARENA — GAMEPLAY BALANCE
-// Chỉ sửa file này để cân bằng. Khởi động lại server và tải lại trình duyệt.
-// HP / damage: điểm máu. Khoảng cách và bán kính: đơn vị bản đồ.
-// speed: đơn vị/giây; projectileSpeed: tốc độ trước khi nhân projectileSpeedFactor.
-// cooldown / duration / respawn: giây. Hitbox hình tròn: diện tích = PI * radius².
-// range: từ tâm đơn vị đến điểm xa nhất của đạn tank; với NPC là tầm phát hiện mục tiêu.
-// projectileTravel: quãng đường đạn NPC từ đầu nòng (độc lập tầm phát hiện).
-// Các giá trị mặc định giữ nguyên cân bằng v0.6.0.
+// Chỉ sửa các giá trị trong file này để cân bằng gameplay; không cần sửa logic game nếu chỉ muốn chỉnh chỉ số.
+// Sau khi thay đổi: commit/deploy lại backend nếu thông số được server sử dụng, sau đó tải lại frontend.
+// Đơn vị chung: HP/sát thương = điểm máu; khoảng cách/bán kính = đơn vị bản đồ; tốc độ = đơn vị/giây.
+// cooldown, duration, lifetime, respawn = giây; multiplier = hệ số nhân (1 = giữ nguyên, 0.8 = giảm 20%).
+// range của tank = khoảng cách từ tâm tank đến giới hạn tầm bắn; range của NPC = tầm phát hiện/đánh mục tiêu.
+// projectileSpeed là tốc độ cơ sở của đạn, còn projectileSpeedFactor là hệ số tốc độ áp dụng toàn cục.
+// projectileTravel là quãng đường bay tối đa của đạn NPC tính từ đầu nòng; không phải tầm phát hiện mục tiêu.
+// radius là bán kính hitbox/hiệu ứng; với hitbox hình tròn, diện tích tăng theo bình phương bán kính.
+// Các giá trị mặc định dưới đây giữ nguyên; phần comment chỉ giải thích chức năng, không thay đổi cân bằng.
 
 export const BALANCE = {
+  // ===== THIẾT LẬP TOÀN CỤC =====
   global: {
-    projectileSpeedFactor: 0.6,
-    legacyTankRangeFactor: 0.7, // chỉ dùng cho API tính tầm đạn kiểu cũ, không nhân lại range bên dưới
-    muzzleOffset: 8,
-    towerRevealMargin: 100,
-    shotRangeFlash: 0.8,
-    respawnFireDelay: 0.4,
+    projectileSpeedFactor: 0.6, // Hệ số nhân tốc độ của mọi viên đạn; tăng để đạn bay nhanh hơn, giảm để đạn chậm hơn.
+    legacyTankRangeFactor: 0.7, // Hệ số tương thích cho API tính tầm đạn kiểu cũ; không nhân lại các giá trị range khai báo trực tiếp bên dưới.
+    muzzleOffset: 8, // Khoảng cách từ mép/tâm tank đến điểm sinh viên đạn; tăng để đạn xuất hiện xa thân tank hơn.
+    towerRevealMargin: 100, // Phần khoảng cách cộng thêm khi xử lý vùng lộ/hiển thị liên quan đến trụ; tăng để vùng lộ rộng hơn.
+    shotRangeFlash: 0.8, // Thời gian hiệu ứng hiển thị tầm bắn sau khi tank tấn công hoặc dùng kỹ năng cần hiện tầm.
+    respawnFireDelay: 0.4, // Thời gian chờ sau khi hồi sinh trước khi tank được bắn; tăng để hạn chế bắn ngay khi vừa xuất hiện.
   },
 
   // ===== THUỘC TÍNH CHUNG CỦA TANK =====
+  // Các giá trị ở đây là mặc định cho mọi tank; từng tank có thể ghi đè bằng cấu hình riêng trong tanks.
   tankCommon: {
-    hp: 100,
-    speed: 117,
-    radius: 19, // bán kính hitbox nhận sát thương và va chạm; tank có thể ghi đè
-    respawn: 3,
-    movementSpeedMultiplier: 1, // nhân tốc độ di chuyển của mọi tank
-    fireCooldownMultiplier: 1, // 0.8 = giảm 20% khoảng cách thời gian giữa hai phát
-    hitboxRadiusMultiplier: 1, // 1.1 = tăng 10% bán kính của tất cả tank
-    basic: { damage: 10, cooldown: 0.5, range: 536.9, projectileSpeed: 670, projectileRadius: 3 },
-    dash: { cooldown: 5, duration: 0.16, speedMultiplier: 2.6 },
-    slowMultiplier: 0.6, // Shock Ring / Trip Mine / Frost Lance
+    hp: 100, // Máu mặc định của tank nếu tank không khai báo HP riêng.
+    speed: 117, // Tốc độ di chuyển cơ bản mặc định của tank, tính theo đơn vị bản đồ/giây.
+    radius: 19, // Bán kính hitbox mặc định dùng cho va chạm và nhận sát thương; tank có thể ghi đè.
+    respawn: 3, // Thời gian tank chờ trước khi hồi sinh sau khi bị hạ.
+    movementSpeedMultiplier: 1, // Hệ số nhân tốc độ di chuyển của tất cả tank; 1.1 = nhanh hơn 10%.
+    fireCooldownMultiplier: 1, // Hệ số nhân thời gian hồi giữa hai phát bắn thường; 0.8 = bắn nhanh hơn 20%.
+    hitboxRadiusMultiplier: 1, // Hệ số nhân bán kính hitbox của tất cả tank; lớn hơn 1 thì dễ va chạm/trúng đạn hơn.
+    basic: { // Cấu hình đòn đánh thường dùng khi nhấn/giữ chuột trái.
+      damage: 10, // Sát thương cơ bản của mỗi viên đạn thường.
+      cooldown: 0.5, // Thời gian chờ giữa hai phát bắn thường, tính bằng giây.
+      range: 536.9, // Tầm bay tối đa của đạn thường tính từ tâm tank.
+      projectileSpeed: 670, // Tốc độ cơ sở của đạn thường trước khi nhân projectileSpeedFactor.
+      projectileRadius: 3, // Bán kính hitbox của viên đạn thường; tăng để đạn dễ va chạm mục tiêu hơn.
+    },
+    dash: { // Cấu hình kỹ năng lướt chung; tank riêng có thể ghi đè.
+      cooldown: 5, // Thời gian hồi kỹ năng lướt, tính bằng giây.
+      duration: 0.16, // Thời gian duy trì trạng thái lướt, tính bằng giây.
+      speedMultiplier: 2.6, // Hệ số nhân tốc độ khi lướt so với tốc độ di chuyển hiện tại.
+    },
+    slowMultiplier: 0.6, // Hệ số tốc độ còn lại khi bị hiệu ứng làm chậm thông thường; 0.6 nghĩa là còn 60% tốc độ.
   },
 
-  // ===== TỪNG TANK =====
-  // basic: chuột trái; q/e/rmb: ba kỹ năng. Mỗi tank ghi đè các mặc định phía trên.
+  // ===== CHỈ SỐ VÀ KỸ NĂNG TỪNG LOẠI TANK =====
+  // basic: đòn đánh thường; q/e/rmb: ba kỹ năng tương ứng Q, E và chuột phải.
+  // Mỗi tank chỉ cần khai báo các thuộc tính muốn ghi đè so với tankCommon.
   tanks: {
     striker: {
-      hp: 110, speed: 123, radius: 19,
-      basic: { damage: 11.5, cooldown: 0.43, range: 536.9 },
-      q: { cooldown: 7, damage: 7.5, projectileSpeed: 730, projectileRadius: 3, range: 583.1, angles: [-0.2, 0, 0.2] },
-      e: { cooldown: 12, duration: 3, speedMultiplier: 1.15, fireCooldownMultiplier: 0.6 },
-      rmb: { cooldown: 8, damage: 12, projectileSpeed: 720, projectileRadius: 4, range: 576.1, angles: [-0.09, 0.09] },
+      hp: 110, // Máu tối đa của Striker.
+      speed: 123, // Tốc độ di chuyển cơ bản của Striker.
+      radius: 19, // Bán kính hitbox của Striker.
+      basic: { // Đòn đánh thường của Striker.
+        damage: 11.5, // Sát thương mỗi viên đạn thường.
+        cooldown: 0.43, // Thời gian giữa hai phát bắn thường.
+        range: 536.9, // Tầm bắn tối đa của đạn thường.
+      },
+      q: { // Arc Salvo: bắn nhiều viên đạn theo các góc được chỉ định.
+        cooldown: 7, // Thời gian hồi kỹ năng Q.
+        damage: 7.5, // Sát thương của mỗi viên đạn trong loạt bắn.
+        projectileSpeed: 730, // Tốc độ cơ sở của đạn Q trước hệ số toàn cục.
+        projectileRadius: 3, // Bán kính hitbox của mỗi viên đạn Q.
+        range: 583.1, // Tầm bay tối đa của đạn Q.
+        angles: [-0.2, 0, 0.2], // Góc lệch của từng viên so với hướng ngắm, tính bằng radian; thêm phần tử để bắn thêm viên.
+      },
+      e: { // Overdrive: tăng tốc di chuyển và tốc độ bắn trong một khoảng thời gian.
+        cooldown: 12, // Thời gian hồi kỹ năng E.
+        duration: 3, // Thời gian hiệu lực của Overdrive.
+        speedMultiplier: 1.15, // Hệ số nhân tốc độ di chuyển khi Overdrive hoạt động.
+        fireCooldownMultiplier: 0.6, // Hệ số nhân cooldown bắn khi Overdrive hoạt động; thấp hơn nghĩa là bắn nhanh hơn.
+      },
+      rmb: { // Twin Missile: bắn hai tên lửa theo các góc lệch quanh hướng ngắm.
+        cooldown: 8, // Thời gian hồi kỹ năng chuột phải.
+        damage: 12, // Sát thương mỗi tên lửa.
+        projectileSpeed: 720, // Tốc độ cơ sở của tên lửa trước hệ số toàn cục.
+        projectileRadius: 4, // Bán kính hitbox của tên lửa.
+        range: 576.1, // Tầm bay tối đa của tên lửa.
+        angles: [-0.09, 0.09], // Góc lệch của từng tên lửa so với hướng ngắm, tính bằng radian.
+      },
     },
     bulwark: {
-      hp: 158, speed: 90, radius: 23,
-      basic: { damage: 15, cooldown: 0.66, range: 539.7 },
-      q: { cooldown: 11, shield: 55, duration: 4 },
-      e: { cooldown: 10, damage: 13, radius: 120, slowDuration: 1.4 },
-      rmb: { cooldown: 12, duration: 3, damageMultiplier: 0.65 },
+      hp: 158, // Máu tối đa của Bulwark; tăng để tank chống chịu tốt hơn.
+      speed: 90, // Tốc độ di chuyển cơ bản của Bulwark.
+      radius: 23, // Bán kính hitbox của Bulwark.
+      basic: { // Đòn đánh thường của Bulwark.
+        damage: 15, // Sát thương mỗi viên đạn thường.
+        cooldown: 0.66, // Thời gian giữa hai phát bắn thường.
+        range: 539.7, // Tầm bắn tối đa của đạn thường.
+      },
+      q: { // Bastion: tạo lá chắn hấp thụ sát thương cho bản thân.
+        cooldown: 11, // Thời gian hồi kỹ năng Q.
+        shield: 55, // Lượng sát thương lá chắn có thể hấp thụ.
+        duration: 4, // Thời gian lá chắn tồn tại.
+      },
+      e: { // Shock Ring: gây sát thương và làm chậm đối thủ quanh Bulwark.
+        cooldown: 10, // Thời gian hồi kỹ năng E.
+        damage: 13, // Sát thương gây ra cho mỗi mục tiêu trong vùng ảnh hưởng.
+        radius: 120, // Bán kính vùng gây sát thương tính từ Bulwark.
+        slowDuration: 1.4, // Thời gian hiệu ứng làm chậm lên mục tiêu trúng chiêu.
+      },
+      rmb: { // Reinforced Armor: giảm sát thương nhận vào trong thời gian hiệu lực.
+        cooldown: 12, // Thời gian hồi kỹ năng chuột phải.
+        duration: 3, // Thời gian hiệu lực của giáp cường hóa.
+        damageMultiplier: 0.65, // Hệ số sát thương nhận vào; 0.65 nghĩa là chỉ nhận 65% sát thương.
+      },
     },
     scout: {
-      hp: 79, speed: 156, radius: 16,
-      basic: { damage: 8, cooldown: 0.32, range: 534.8 },
-      q: { cooldown: 7, distance: 81 },
-      e: { cooldown: 11, damage: 16, triggerRadius: 50, radius: 68, lifetime: 12, armDelay: 0.6, slowDuration: 1, maxActive: 64 },
-      rmb: { cooldown: 13, duration: 3 },
+      hp: 79, // Máu tối đa của Scout.
+      speed: 156, // Tốc độ di chuyển cơ bản của Scout.
+      radius: 16, // Bán kính hitbox của Scout.
+      basic: { // Đòn đánh thường của Scout.
+        damage: 8, // Sát thương mỗi viên đạn thường.
+        cooldown: 0.32, // Thời gian giữa hai phát bắn thường.
+        range: 534.8, // Tầm bắn tối đa của đạn thường.
+      },
+      q: { // Phase Lunge: lướt nhanh theo hướng ngắm; chuyển động vẫn bị vật cản chặn.
+        cooldown: 7, // Thời gian hồi kỹ năng Q.
+        distance: 81, // Quãng đường lướt tối đa tính theo đơn vị bản đồ.
+      },
+      e: { // Trip Mine: đặt mìn, chờ kích hoạt rồi gây sát thương trong vùng nổ.
+        cooldown: 11, // Thời gian hồi kỹ năng E.
+        damage: 16, // Sát thương của vụ nổ lên mỗi mục tiêu.
+        triggerRadius: 50, // Bán kính phát hiện mục tiêu để kích hoạt mìn.
+        radius: 68, // Bán kính vùng gây sát thương sau khi mìn kích nổ.
+        lifetime: 12, // Thời gian mìn tồn tại tối đa trước khi tự biến mất.
+        armDelay: 0.6, // Thời gian mìn cần để kích hoạt; mục tiêu đến trước thời điểm này không làm nổ mìn.
+        slowDuration: 1, // Thời gian làm chậm mục tiêu trúng vụ nổ.
+        maxActive: 64, // Số mìn tối đa được phép tồn tại đồng thời theo giới hạn kỹ năng.
+      },
+      rmb: { // Cloaking: tàng hình trong thời gian hiệu lực; tấn công có thể làm mất tàng hình.
+        cooldown: 13, // Thời gian hồi kỹ năng chuột phải.
+        duration: 3, // Thời gian tàng hình.
+      },
     },
     warden: {
-      hp: 96, speed: 114, radius: 19,
-      basic: { damage: 9.5, cooldown: 0.48, range: 536.9 },
-      q: { cooldown: 12, heal: 27, radius: 145 },
-      e: { cooldown: 9, damage: 15.5, projectileSpeed: 860, projectileRadius: 3, range: 713.3, slowDuration: 2 },
-      rmb: { cooldown: 12, shield: 25, duration: 3, radius: 145 },
+      hp: 96, // Máu tối đa của Warden.
+      speed: 114, // Tốc độ di chuyển cơ bản của Warden.
+      radius: 19, // Bán kính hitbox của Warden.
+      basic: { // Đòn đánh thường của Warden.
+        damage: 9.5, // Sát thương mỗi viên đạn thường.
+        cooldown: 0.48, // Thời gian giữa hai phát bắn thường.
+        range: 536.9, // Tầm bắn tối đa của đạn thường.
+      },
+      q: { // Repair Field: hồi máu cho Warden và đồng đội trong vùng ảnh hưởng.
+        cooldown: 12, // Thời gian hồi kỹ năng Q.
+        heal: 27, // Lượng HP hồi cho mỗi đồng đội hợp lệ trong vùng.
+        radius: 145, // Bán kính vùng hồi máu tính từ Warden.
+      },
+      e: { // Frost Lance: bắn đạn gây sát thương và làm chậm mục tiêu.
+        cooldown: 9, // Thời gian hồi kỹ năng E.
+        damage: 15.5, // Sát thương khi viên đạn trúng mục tiêu.
+        projectileSpeed: 860, // Tốc độ cơ sở của đạn trước hệ số toàn cục.
+        projectileRadius: 3, // Bán kính hitbox của viên đạn.
+        range: 713.3, // Tầm bay tối đa của đạn kỹ năng.
+        slowDuration: 2, // Thời gian làm chậm mục tiêu trúng đạn.
+      },
+      rmb: { // Team Shield: cấp lá chắn cho Warden và đồng đội trong vùng ảnh hưởng.
+        cooldown: 12, // Thời gian hồi kỹ năng chuột phải.
+        shield: 25, // Lượng sát thương lá chắn có thể hấp thụ cho mỗi mục tiêu.
+        duration: 3, // Thời gian lá chắn tồn tại.
+        radius: 145, // Bán kính vùng cấp lá chắn tính từ Warden.
+      },
     },
     transformer: {
-      hp: 105, speed: 117, radius: 21,
-      basic: { damage: 10, cooldown: 0.5, range: 538.3 },
-      q: { cooldown: 14, damage: 40, radius: 85, castRange: null }, // null = dùng tầm chuột trái
-      e: { cooldown: 8, damage: 30, projectileSpeed: 810, projectileRadius: 6, range: 648.2, stunDuration: 1 },
-      rmb: { cooldown: 6, damage: 20, projectileSpeed: 790, projectileRadius: 5, range: 632.1, slowDuration: 3, slowMultiplier: 0.75, piercing: true },
+      hp: 105, // Máu tối đa của Transformer.
+      speed: 117, // Tốc độ di chuyển cơ bản của Transformer.
+      radius: 21, // Bán kính hitbox của Transformer.
+      basic: { // Đòn đánh thường của Transformer.
+        damage: 10, // Sát thương mỗi viên đạn thường.
+        cooldown: 0.5, // Thời gian giữa hai phát bắn thường.
+        range: 538.3, // Tầm bắn tối đa của đạn thường.
+      },
+      q: { // Orbital Strike: chọn vị trí bằng con trỏ và gây sát thương trong vùng tại điểm đó.
+        cooldown: 14, // Thời gian hồi kỹ năng Q.
+        damage: 40, // Sát thương lên mỗi mục tiêu trong vùng nổ.
+        radius: 85, // Bán kính vùng gây sát thương quanh vị trí được chọn.
+        castRange: null, // Tầm chọn vị trí; null nghĩa là dùng tầm bắn thường của Transformer.
+      },
+      e: { // Energy Cannon: bắn đạn năng lượng gây sát thương và choáng.
+        cooldown: 8, // Thời gian hồi kỹ năng E.
+        damage: 30, // Sát thương khi đạn trúng mục tiêu.
+        projectileSpeed: 810, // Tốc độ cơ sở của đạn trước hệ số toàn cục.
+        projectileRadius: 6, // Bán kính hitbox của đạn năng lượng.
+        range: 648.2, // Tầm bay tối đa của đạn kỹ năng.
+        stunDuration: 1, // Thời gian mục tiêu bị choáng, không thể hành động.
+      },
+      rmb: { // Piercing Pulse: bắn đạn xuyên nhiều mục tiêu và gây hiệu ứng làm chậm.
+        cooldown: 6, // Thời gian hồi kỹ năng chuột phải.
+        damage: 20, // Sát thương gây ra cho mỗi mục tiêu bị xuyên trúng.
+        projectileSpeed: 790, // Tốc độ cơ sở của đạn trước hệ số toàn cục.
+        projectileRadius: 5, // Bán kính hitbox của đạn xuyên.
+        range: 632.1, // Tầm bay tối đa của đạn xuyên.
+        slowDuration: 3, // Thời gian làm chậm mục tiêu trúng đạn.
+        slowMultiplier: 0.75, // Hệ số tốc độ còn lại khi bị làm chậm; 0.75 nghĩa là còn 75% tốc độ.
+        piercing: true, // Cho phép viên đạn tiếp tục bay và gây sát thương lên nhiều mục tiêu thay vì dừng ở mục tiêu đầu tiên.
+      },
     },
   },
 
-  // ===== TRỤ / CĂN CỨ =====
+  // ===== TRỤ VÀ CĂN CỨ =====
   tower: {
-    outerHp: 1400, innerHp: 1800, radius: 39,
-    range: 295, damage: 20, cooldown: 0.95,
-    projectileSpeed: 580, projectileRadius: 4, projectileTravel: 493,
-    immuneOutsideRange: true,
+    outerHp: 1400, // Máu tối đa của trụ vòng ngoài; giảm để đẩy nhanh nhịp phá trụ.
+    innerHp: 1800, // Máu tối đa của trụ vòng trong; thường đặt cao hơn trụ ngoài để tăng độ khó khi tiến sâu.
+    radius: 39, // Bán kính hitbox của trụ, dùng cho va chạm và nhận đạn.
+    range: 295, // Tầm phát hiện/khai hỏa của trụ tính từ tâm trụ.
+    damage: 20, // Sát thương mỗi viên đạn trụ gây ra.
+    cooldown: 0.95, // Thời gian giữa hai phát bắn của trụ.
+    projectileSpeed: 580, // Tốc độ cơ sở của đạn trụ trước hệ số toàn cục.
+    projectileRadius: 4, // Bán kính hitbox của đạn trụ.
+    projectileTravel: 493, // Quãng đường tối đa đạn trụ bay từ đầu nòng.
+    immuneOutsideRange: true, // Nếu true, tank không thể gây sát thương lên trụ khi đứng ngoài attackRange của trụ.
   },
   core: {
-    hp: 3600, radius: 62,
-    range: 320, damage: 23, cooldown: 0.95,
-    projectileSpeed: 580, projectileRadius: 4, projectileTravel: 493,
+    hp: 3600, // Máu tối đa của căn cứ chính; phá hủy căn cứ sẽ kết thúc trận Siege.
+    radius: 62, // Bán kính hitbox của căn cứ.
+    range: 320, // Tầm phát hiện/khai hỏa của căn cứ.
+    damage: 23, // Sát thương mỗi viên đạn căn cứ gây ra.
+    cooldown: 0.95, // Thời gian giữa hai phát bắn của căn cứ.
+    projectileSpeed: 580, // Tốc độ cơ sở của đạn căn cứ trước hệ số toàn cục.
+    projectileRadius: 4, // Bán kính hitbox của đạn căn cứ.
+    projectileTravel: 493, // Quãng đường tối đa đạn căn cứ bay từ đầu nòng.
   },
 
   // ===== LÍNH =====
   minion: {
-    waveInterval: 24, waveSize: 5, maxCount: 150,
-    lifetime: 112, range: 195,
-    projectileSpeed: 500, projectileRadius: 2.4, projectileTravel: 290,
-    light: { hp: 65, radius: 10, speed: 75, damage: 8, cooldown: 0.95 },
-    heavy: { hp: 110, radius: 14, speed: 64.8, damage: 14, cooldown: 1.3 },
+    waveInterval: 24, // Khoảng thời gian giữa hai đợt lính, tính bằng giây.
+    waveSize: 5, // Số lính mỗi đội được tạo ở mỗi lane trong một đợt.
+    maxCount: 150, // Tổng số lính tối đa được phép tồn tại trong bản đồ cùng lúc.
+    lifetime: 112, // Tuổi thọ tối đa của mỗi lính trước khi tự biến mất.
+    range: 195, // Tầm phát hiện mục tiêu mặc định của lính; loại light/heavy có thể ghi đè.
+    projectileSpeed: 500, // Tốc độ cơ sở của đạn lính trước hệ số toàn cục.
+    projectileRadius: 2.4, // Bán kính hitbox của đạn lính.
+    projectileTravel: 290, // Quãng đường tối đa đạn lính bay từ đầu nòng.
+    light: { // Lính thường: đông hơn, di chuyển nhanh hơn nhưng ít máu/sát thương hơn.
+      hp: 65, // Máu tối đa của một lính thường.
+      radius: 10, // Bán kính hitbox của lính thường.
+      speed: 75, // Tốc độ di chuyển của lính thường.
+      damage: 8, // Sát thương mỗi phát bắn của lính thường.
+      cooldown: 0.95, // Thời gian giữa hai phát bắn của lính thường.
+    },
+    heavy: { // Lính nặng: chậm hơn, trâu hơn và gây sát thương cao hơn.
+      hp: 110, // Máu tối đa của một lính nặng.
+      radius: 14, // Bán kính hitbox của lính nặng.
+      speed: 64.8, // Tốc độ di chuyển của lính nặng.
+      damage: 14, // Sát thương mỗi phát bắn của lính nặng.
+      cooldown: 1.3, // Thời gian giữa hai phát bắn của lính nặng.
+    },
   },
 
-  // ===== QUÁI RỪNG (neutral camp) =====
-  // Hiện chưa có boss riêng; các quái rừng hiện tại dùng cấu hình này.
+  // ===== QUÁI RỪNG (NEUTRAL CAMP) =====
+  // Hiện chưa có boss riêng; các quái rừng hiện tại dùng cấu hình chung này.
   neutral: {
-    hp: 120, radius: 20, range: 165, damage: 9, cooldown: 1.2,
-    projectileSpeed: 475, projectileRadius: 3, projectileTravel: 237.5,
-    respawn: 35, respawnFireDelay: 1,
+    hp: 120, // Máu tối đa của quái rừng.
+    radius: 20, // Bán kính hitbox của quái rừng.
+    range: 165, // Khoảng cách quái rừng phát hiện và có thể tấn công tank địch.
+    damage: 9, // Sát thương mỗi phát bắn của quái rừng.
+    cooldown: 1.2, // Thời gian giữa hai phát bắn của quái rừng.
+    projectileSpeed: 475, // Tốc độ cơ sở của đạn quái rừng trước hệ số toàn cục.
+    projectileRadius: 3, // Bán kính hitbox của đạn quái rừng.
+    projectileTravel: 237.5, // Quãng đường tối đa đạn quái rừng bay từ đầu nòng.
+    respawn: 35, // Thời gian quái rừng hồi sinh sau khi bị tiêu diệt.
+    respawnFireDelay: 1, // Thời gian chờ sau khi quái rừng hồi sinh trước khi được bắn.
   },
 
-  // ===== CHẾ ĐỘ / BOT =====
+  // ===== CHẾ ĐỘ CHƠI =====
   modes: {
-  solo:{name:'Solo',label:'Luyện tập',desc:'1 người vs bot',duration:180,blue:10,red:8,defaultBots:3},
-  pve:{name:'Co-op',label:'PvE',desc:'Cả đội vs bot',duration:240,blue:20,red:15,defaultBots:5},
-  pvp:{name:'Deathmatch',label:'PvP',desc:'Đội nào nhiều mạng hơn',duration:300,blue:15,red:15,defaultBots:0},
-  siege:{name:'Siege',label:'Công thành',desc:'Phá trụ và hạ căn cứ',duration:1200,blue:15,red:15,defaultBots:4}
+    solo: { // Chế độ luyện tập cá nhân đối đầu bot.
+      name: 'Solo', // Tên chế độ nội bộ/hiển thị ngắn.
+      label: 'Luyện tập', // Nhãn hiển thị trên giao diện chọn chế độ.
+      desc: '1 người vs bot', // Mô tả ngắn trên giao diện.
+      duration: 180, // Thời lượng tối đa của trận Solo, tính bằng giây.
+      blue: 10, // Mốc điểm thắng của đội xanh.
+      red: 8, // Mốc điểm thắng của đội đỏ/bot.
+      defaultBots: 3, // Số bot mặc định khi tạo phòng Solo.
+    },
+    pve: { // Chế độ hợp tác: người chơi cùng đội chống lại bot.
+      name: 'Co-op', // Tên chế độ nội bộ/hiển thị ngắn.
+      label: 'PvE', // Nhãn hiển thị trên giao diện chọn chế độ.
+      desc: 'Cả đội vs bot', // Mô tả ngắn trên giao diện.
+      duration: 240, // Thời lượng tối đa của trận PvE, tính bằng giây.
+      blue: 20, // Mốc điểm thắng của đội xanh/người chơi.
+      red: 15, // Mốc điểm thắng của đội đỏ/bot.
+      defaultBots: 5, // Số bot mặc định khi tạo phòng PvE.
+    },
+    pvp: { // Chế độ hai đội cạnh tranh điểm hạ gục.
+      name: 'Deathmatch', // Tên chế độ nội bộ/hiển thị ngắn.
+      label: 'PvP', // Nhãn hiển thị trên giao diện chọn chế độ.
+      desc: 'Đội nào nhiều mạng hơn', // Mô tả ngắn trên giao diện.
+      duration: 300, // Thời lượng tối đa của trận PvP, tính bằng giây.
+      blue: 15, // Mốc điểm thắng của đội xanh.
+      red: 15, // Mốc điểm thắng của đội đỏ.
+      defaultBots: 0, // Số bot mặc định; 0 nghĩa là phòng PvP không tự thêm bot.
+    },
+    siege: { // Chế độ công thành: đẩy lính theo lane, phá trụ và căn cứ.
+      name: 'Siege', // Tên chế độ nội bộ/hiển thị ngắn.
+      label: 'Công thành', // Nhãn hiển thị trên giao diện chọn chế độ.
+      desc: 'Phá trụ và hạ căn cứ', // Mô tả ngắn trên giao diện.
+      duration: 1200, // Thời lượng tối đa của trận Siege, tính bằng giây.
+      blue: 15, // Mốc điểm đội xanh dùng trong luật tính điểm/thắng liên quan.
+      red: 15, // Mốc điểm đội đỏ dùng trong luật tính điểm/thắng liên quan.
+      defaultBots: 4, // Số bot mặc định khi tạo phòng Siege.
+    },
   },
+
+  // ===== ĐỘ KHÓ VÀ HÀNH VI BOT =====
+  // reaction: thời gian giữa các lần bot cập nhật quyết định; thấp hơn = phản ứng nhanh hơn.
+  // aimError/minError: sai số góc ngắm tính bằng radian; thấp hơn = ngắm chính xác hơn.
+  // range: khoảng cách tối đa bot ưu tiên/phát hiện mục tiêu; không phải tầm bay đạn.
+  // strafe: cường độ di chuyển ngang khi giao tranh; fireChance/skillChance là xác suất từ 0 đến 1.
+  // skill: bật/tắt việc bot chủ động dùng kỹ năng; skillInterval là thời gian tối thiểu giữa các lần cân nhắc dùng kỹ năng.
+  // lead: mức dự đoán vị trí mục tiêu đang di chuyển; 0 = không dự đoán, 1 = dùng đầy đủ vận tốc dự đoán.
+  // retreat: ngưỡng máu thấp để bot cân nhắc rút lui, biểu diễn theo tỷ lệ HP tối đa.
   bots: {
-  easy:{name:'Dễ',reaction:1.15,aimError:1.5,minError:.24,range:430,strafe:.08,fireChance:.62,skill:false,skillChance:0,skillInterval:99,lead:0,retreat:0},
-  normal:{name:'Vừa',reaction:.55,aimError:.58,minError:.04,range:480,strafe:.35,fireChance:.82,skill:true,skillChance:.25,skillInterval:3.8,lead:0,retreat:0},
-  hard:{name:'Khó',reaction:.28,aimError:.20,minError:0,range:520,strafe:.65,fireChance:.94,skill:true,skillChance:.55,skillInterval:1.8,lead:.35,retreat:.20},
-  master:{name:'Pháp sư Trung Hoa',reaction:.10,aimError:.022,minError:0,range:650,strafe:1,fireChance:1,skill:true,skillChance:1,skillInterval:0,lead:1,retreat:.38}
+    easy: { // Bot dễ: phản ứng chậm, ngắm kém chính xác và không chủ động dùng kỹ năng.
+      name: 'Dễ', // Tên độ khó hiển thị.
+      reaction: 1.15, // Khoảng thời gian giữa hai lần bot suy nghĩ; tăng để bot phản ứng chậm hơn.
+      aimError: 1.5, // Biên độ sai số ngắm ngẫu nhiên; tăng để bot bắn lệch nhiều hơn.
+      minError: 0.24, // Sai số ngắm tối thiểu; tránh bot ngắm quá chính xác ngay cả khi aimError nhỏ.
+      range: 430, // Tầm phát hiện/đánh giá mục tiêu của bot.
+      strafe: 0.08, // Cường độ đảo ngang khi giao tranh; tăng để bot di chuyển ngang nhiều hơn.
+      fireChance: 0.62, // Xác suất bot quyết định bắn khi có mục tiêu hợp lệ (0–1).
+      skill: false, // false = bot không chủ động sử dụng kỹ năng.
+      skillChance: 0, // Xác suất dùng kỹ năng khi điều kiện phù hợp; hiện không có tác dụng vì skill=false.
+      skillInterval: 99, // Khoảng thời gian giữa các lần cân nhắc kỹ năng; hiện rất dài vì bot không dùng kỹ năng.
+      lead: 0, // Mức dự đoán hướng di chuyển mục tiêu khi ngắm; 0 = không bắn đón.
+      retreat: 0, // Ngưỡng rút lui theo tỷ lệ HP; 0 = không chủ động rút lui theo ngưỡng máu.
+    },
+    normal: { // Bot trung bình: phản ứng và độ chính xác cân bằng, thỉnh thoảng dùng kỹ năng.
+      name: 'Vừa', // Tên độ khó hiển thị.
+      reaction: 0.55, // Khoảng thời gian giữa hai lần bot suy nghĩ.
+      aimError: 0.58, // Biên độ sai số ngắm ngẫu nhiên.
+      minError: 0.04, // Sai số ngắm tối thiểu.
+      range: 480, // Tầm phát hiện/đánh giá mục tiêu của bot.
+      strafe: 0.35, // Cường độ đảo ngang khi giao tranh.
+      fireChance: 0.82, // Xác suất bot quyết định bắn khi có mục tiêu hợp lệ (0–1).
+      skill: true, // Cho phép bot chủ động sử dụng kỹ năng.
+      skillChance: 0.25, // Xác suất bot dùng kỹ năng khi điều kiện phù hợp (25%).
+      skillInterval: 3.8, // Khoảng thời gian tối thiểu giữa các lần cân nhắc dùng kỹ năng.
+      lead: 0, // Mức dự đoán hướng di chuyển mục tiêu; 0 = không bắn đón.
+      retreat: 0, // Ngưỡng rút lui theo tỷ lệ HP; 0 = không chủ động rút lui theo ngưỡng máu.
+    },
+    hard: { // Bot khó: phản ứng nhanh, ngắm chính xác hơn và có thể rút lui khi yếu máu.
+      name: 'Khó', // Tên độ khó hiển thị.
+      reaction: 0.28, // Khoảng thời gian giữa hai lần bot suy nghĩ.
+      aimError: 0.20, // Biên độ sai số ngắm ngẫu nhiên; thấp hơn giúp bot bắn chính xác hơn.
+      minError: 0, // Không áp dụng sai số ngắm tối thiểu bổ sung.
+      range: 520, // Tầm phát hiện/đánh giá mục tiêu của bot.
+      strafe: 0.65, // Cường độ đảo ngang khi giao tranh.
+      fireChance: 0.94, // Xác suất bot quyết định bắn khi có mục tiêu hợp lệ (94%).
+      skill: true, // Cho phép bot chủ động sử dụng kỹ năng.
+      skillChance: 0.55, // Xác suất bot dùng kỹ năng khi điều kiện phù hợp (55%).
+      skillInterval: 1.8, // Khoảng thời gian tối thiểu giữa các lần cân nhắc dùng kỹ năng.
+      lead: 0.35, // Mức bắn đón mục tiêu; 0.35 = dự đoán một phần chuyển động của mục tiêu.
+      retreat: 0.20, // Bot cân nhắc rút lui khi HP còn khoảng 20% tối đa hoặc thấp hơn.
+    },
+    master: { // Bot cao nhất: phản ứng rất nhanh, ngắm gần chính xác và dự đoán chuyển động tốt.
+      name: 'Pháp sư Trung Hoa', // Tên độ khó hiển thị.
+      reaction: 0.10, // Khoảng thời gian giữa hai lần bot suy nghĩ; rất thấp nên bot cập nhật quyết định thường xuyên.
+      aimError: 0.022, // Biên độ sai số ngắm rất nhỏ; tăng để bot bắn kém chính xác hơn.
+      minError: 0, // Không áp dụng sai số ngắm tối thiểu bổ sung.
+      range: 650, // Tầm phát hiện/đánh giá mục tiêu của bot.
+      strafe: 1, // Cường độ đảo ngang tối đa theo hệ số hiện tại.
+      fireChance: 1, // Luôn quyết định bắn khi mục tiêu hợp lệ và các điều kiện khác thỏa mãn.
+      skill: true, // Cho phép bot chủ động sử dụng kỹ năng.
+      skillChance: 1, // Luôn chọn dùng kỹ năng khi điều kiện phù hợp và kỹ năng sẵn sàng.
+      skillInterval: 0, // Không thêm thời gian chờ giữa các lần cân nhắc dùng kỹ năng.
+      lead: 1, // Dùng đầy đủ dự đoán chuyển động mục tiêu để bắn đón.
+      retreat: 0.38, // Bot cân nhắc rút lui khi HP còn khoảng 38% tối đa hoặc thấp hơn.
+    },
   },
 };
