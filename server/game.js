@@ -139,8 +139,8 @@ export class Game{
  }
  effect(room,kind,x,y,team,life=.35,extra={}){room.effects.push({id:++this.eventId,kind,x,y,team,life,total:life,...extra});if(room.effects.length>250)room.effects.shift()}
  move(room,t,dx,dy){
-  const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/8)),x0=t.x,y0=t.y;
-  const allow=(x,y)=>!worldHit(room,x,y,t.radius)&&![...room.tanks.values()].some(o=>o.id!==t.id&&o.hp>0&&Math.hypot(x-o.x,y-o.y)<t.radius+o.radius-2);
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/8)),x0=t.x,y0=t.y,others=[...room.tanks.values()];
+  const allow=(x,y)=>!worldHit(room,x,y,t.radius)&&!others.some(o=>o.id!==t.id&&o.hp>0&&Math.hypot(x-o.x,y-o.y)<t.radius+o.radius-2);
   for(let k=0;k<n;k++){const x=t.x+dx/n,y=t.y+dy/n;if(allow(x,t.y))t.x=x;if(allow(t.x,y))t.y=y}return Math.hypot(t.x-x0,t.y-y0);
  }
  fire(room,t,angle,options={}){
@@ -334,8 +334,10 @@ export class Game{
   const tanks=[...room.tanks.values()],minions=room.minions;
   for(const m of minions){
     m.fireCd=Math.max(0,m.fireCd-dt);m.stun=Math.max(0,(m.stun||0)-dt);m.pulseSlow=Math.max(0,(m.pulseSlow||0)-dt);if(m.stun>0){m.vx=m.vy=0;continue}
-    const targets=[...minions.filter(o=>o.team!==m.team),...tanks.filter(o=>o.team!==m.team&&!o.cloak),...room.structures.filter(o=>o.team!==m.team&&availableStructure(room,o))];
-    const target=targets.filter(o=>o.hp>0&&dist(m,o)<attackRange(m)+o.radius&&lineOfSight(room,m,o)).sort((a,b)=>(dist(m,a)+(a.kind==='minion'?0:40))-(dist(m,b)+(b.kind==='minion'?0:40)))[0];
+    // Preserve the existing target priority without allocating and sorting arrays per minion.
+    let target=null,bestScore=Infinity;
+    const consider=o=>{if(o.team===m.team||o.hp<=0)return;const d=dist(m,o),score=d+(o.kind==='minion'?0:40);if(d>=attackRange(m)+o.radius||score>=bestScore||!lineOfSight(room,m,o))return;bestScore=score;target=o};
+    for(const o of minions)consider(o);for(const o of tanks)if(!o.cloak)consider(o);for(const o of room.structures)if(availableStructure(room,o))consider(o);
     const def={...BALANCE.minion,...BALANCE.minion[m.type]};
     if(target){m.angle=angleTo(m,target);m.vx=m.vy=0;if(m.fireCd===0){this.fireUnit(room,m,m.angle,def,'minion');m.fireCd=def.cooldown}continue}
     const waypoint=m.path[m.pathIndex];if(!waypoint)continue;
@@ -346,7 +348,8 @@ export class Game{
   for(const n of room.neutrals){
     if(n.hp<=0){n.respawn-=dt;if(n.respawn<=0){n.hp=n.maxHp;n.x=n.homeX;n.y=n.homeY;n.fireCd=BALANCE.neutral.respawnFireDelay;n.stun=n.pulseSlow=0}continue}
     n.fireCd=Math.max(0,n.fireCd-dt);n.stun=Math.max(0,(n.stun||0)-dt);n.pulseSlow=Math.max(0,(n.pulseSlow||0)-dt);if(n.stun>0)continue;
-    const target=tanks.filter(t=>t.hp>0&&!t.cloak&&dist(t,n)<attackRange(n)&&lineOfSight(room,t,n)).sort((a,b)=>dist(a,n)-dist(b,n))[0];
+    let target=null,bestDistance=Infinity;
+    for(const t of tanks){if(t.hp<=0||t.cloak)continue;const d=dist(t,n);if(d>=attackRange(n)||d>=bestDistance||!lineOfSight(room,t,n))continue;target=t;bestDistance=d}
     if(target&&n.fireCd===0){n.angle=angleTo(n,target);this.fireUnit(room,n,n.angle,BALANCE.neutral,'neutral');n.fireCd=BALANCE.neutral.cooldown}
   }
  }
@@ -360,7 +363,9 @@ export class Game{
    d.fireCd-=dt;
    if(d.mode==='repair'){if(d.fireCd<=0){for(const ally of room.tanks.values())if(ally.team===d.team&&ally.hp>0&&dist(ally,d)<=d.radius)ally.hp=Math.min(ally.maxHp,ally.hp+d.heal);d.fireCd=1}}
    else if(d.fireCd<=0){
-    const target=[...room.tanks.values(),...room.minions].filter(o=>o.team!==d.team&&o.hp>0&&!o.cloak&&dist(o,d)<=d.range&&lineOfSight(room,d,o)).sort((a,b)=>dist(a,d)-dist(b,d))[0];
+    let target=null,bestDistance=Infinity;
+    for(const o of room.tanks.values()){if(o.team===d.team||o.hp<=0||o.cloak)continue;const distance=dist(o,d);if(distance>d.range||distance>=bestDistance||!lineOfSight(room,d,o))continue;target=o;bestDistance=distance}
+    for(const o of room.minions){if(o.team===d.team||o.hp<=0)continue;const distance=dist(o,d);if(distance>d.range||distance>=bestDistance||!lineOfSight(room,d,o))continue;target=o;bestDistance=distance}
     if(target){const a=angleTo(d,target),ok=this.fire(room,d,a,{damage:d.damage*(d.overload>0?BALANCE.tanks.summoner.rmb.damageMultiplier:1),speed:d.speed,radius:d.radius,projectileTravel:d.range,kind:'drone'});if(ok){room.bullets.at(-1).owner=d.owner;d.fireCd=d.fireCooldown*(d.overload>0?BALANCE.tanks.summoner.rmb.fireCooldownMultiplier:1)}else d.fireCd=.2}else d.fireCd=.15;
    }
   }
@@ -404,10 +409,11 @@ export class Game{
     for(let j=0;j<steps&&!hit;j++){
      b.x+=b.vx/speed*travel/steps;b.y+=b.vy/speed*travel/steps;
      if(wallHit(room,b.x,b.y,b.radius)){hit=true;break}
-     const hits=targets.filter(t=>!b.hitIds?.has(t.id)&&t.team!==b.team&&t.hp>0&&(b.team!=='neutral'||!t.kind)&&(b.kind!=='minion'&&b.kind!=='tower'||t.team!=='neutral')&&dist(t,b)<t.radius+b.radius);
-     for(const target of hits){
-       if(room.phase!=='playing')break;
-       b.hitIds?.add(target.id);this.damage(room,target,b.damage,b,b.slow);
+     // Avoid allocating a filtered hit-array for every projectile sub-step.
+     for(const target of targets){
+       if(target.team===b.team||target.hp<=0||b.hitIds?.has(target.id)||(b.team==='neutral'&&target.kind)||((b.kind==='minion'||b.kind==='tower')&&target.team==='neutral'))continue;
+       const rr=target.radius+b.radius,tx=target.x-b.x,ty=target.y-b.y;if(tx*tx+ty*ty>=rr*rr)continue;
+       if(room.phase!=='playing')break;b.hitIds?.add(target.id);this.damage(room,target,b.damage,b,b.slow);
        if(!b.piercing){hit=true;break}
      }
     }
