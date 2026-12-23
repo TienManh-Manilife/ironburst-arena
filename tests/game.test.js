@@ -480,7 +480,7 @@ test('Mortar Heavy Shell and Target Marker land at the aimed point with AoE dama
  r.walls=[];Object.assign(t,{x:300,y:300,angle:0});Object.assign(enemy,{x:500,y:300});
  const q=BALANCE.tanks.mortar.q;
  assert.equal(g.cast(r,t,0,{aimX:500,aimY:300}),true);assert.equal(r.shells.length,1);
- for(let i=0;i<Math.ceil(r.shells[0].total*30)+1;i++)g.step(1/30);
+ const shellFlight=r.shells[0].total;for(let i=0;i<Math.ceil(shellFlight*30)+1;i++)g.step(1/30);
  assert.equal(enemy.hp,enemy.maxHp-q.damage);assert.equal(r.shells.length,0);
  t.skillCd[1]=0;enemy.hp=enemy.maxHp;assert.equal(g.cast(r,t,1,{aimX:500,aimY:300}),true);
  for(let i=0;i<Math.ceil(BALANCE.tanks.mortar.e.flightTime*30)+1;i++)g.step(1/30);
