@@ -411,3 +411,30 @@ test('editing only balance.js changes authoritative combat, hitboxes, unit stats
   assert.equal(room.bullets.at(-1).damage,19);assert.equal(n.fireCd,2);g.damage(room,n,1000,pilot);assert.equal(n.respawn,12);
  }finally{await rm(root,{recursive:true,force:true})}
 });
+
+
+test('Sniper skills provide charged long-range fire, scope and a collision-safe backstep',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'sniper'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token);
+ Object.assign(t,{x:500,y:400,angle:0});const x=t.x;
+ assert.equal(g.cast(r,t,0),true);assert.equal(r.bullets.at(-1).kind,'charged');assert.equal(r.bullets.at(-1).damage,52);
+ assert.equal(g.cast(r,t,1),true);assert.equal(t.scope,4);
+ assert.equal(g.cast(r,t,2),true);assert.ok(t.x<x);assert.equal(t.skillCd[2],8);
+});
+test('Summoner deploys capped attack drones, repair drones and overloads attack drones',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'summoner'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+ Object.assign(t,{x:300,y:300});Object.assign(enemy,{x:420,y:300,hp:80});
+ assert.equal(g.cast(r,t,0),true);assert.equal(r.drones.length,1);assert.equal(r.drones[0].mode,'attack');
+ t.skillCd[0]=0;g.cast(r,t,0);assert.equal(r.drones.length,2);t.skillCd[0]=0;g.cast(r,t,0);assert.equal(r.drones.length,2);
+ assert.equal(g.cast(r,t,1),true);assert.equal(r.drones.length,3);assert.ok(r.drones.some(d=>d.mode==='repair'));
+ t.skillCd[2]=0;assert.equal(g.cast(r,t,2),true);assert.ok(r.drones.filter(d=>d.mode==='attack').every(d=>d.overload===4));
+ const repair=r.drones.find(d=>d.mode==='repair');Object.assign(repair,{x:t.x,y:t.y,fireCd:0});t.hp-=20;g.updateSpecialUnits(r,.1);assert.ok(t.hp>t.maxHp-20);
+ Object.assign(r.drones[0],{x:enemy.x-10,y:enemy.y,fireCd:0});g.updateSpecialUnits(r,.1);assert.ok(r.bullets.some(b=>b.kind==='drone'));
+});
+test('Trickster blink, decoy targeting and phase immunity work on the server',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'trickster'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+ Object.assign(t,{x:300,y:300,angle:0});const x=t.x;
+ assert.equal(g.cast(r,t,0),true);assert.ok(t.x>x);
+ assert.equal(g.cast(r,t,1),true);assert.equal(r.decoys.length,1);assert.equal(r.decoys[0].hp,35);
+ assert.equal(g.cast(r,t,2),true);assert.equal(t.phase,.8);const hp=t.hp;g.damage(r,t,50,enemy);assert.equal(t.hp,hp);
+ const snap=g.snapshot(r);assert.equal(snap.decoys.length,1);assert.equal(snap.tanks.find(o=>o.id===t.id).phase,.8);
+});
