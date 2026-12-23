@@ -4,6 +4,18 @@ import { fileURLToPath } from 'node:url';
 import { Game,TICK_RATE } from './game.js';
 const PUBLIC=new URL('../public/',import.meta.url);
 const assets={'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/balance.js':['balance.js','text/javascript; charset=utf-8'],'/config.js':['config.js','text/javascript; charset=utf-8'],'/camera.js':['camera.js','text/javascript; charset=utf-8'],'/render.js':['render.js','text/javascript; charset=utf-8'],'/audio.js':['audio.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
+const allowedOrigins=new Set((process.env.CORS_ALLOWED_ORIGINS||'').split(',').map(value=>value.trim()).filter(Boolean));
+function applyCors(req,res){
+  const origin=req.headers.origin;
+  if(!origin)return true;
+  if(!allowedOrigins.has(origin))return false;
+  res.setHeader('Access-Control-Allow-Origin',origin);
+  res.setHeader('Vary','Origin');
+  res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');
+  res.setHeader('Access-Control-Max-Age','600');
+  return true;
+}
 const json=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data))};
 async function body(req){
   let text='';for await(const chunk of req){text+=chunk;if(text.length>4096)throw Error('Request too large')}
@@ -14,6 +26,11 @@ export function createServer(){
   const server=http.createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,'http://localhost');
+      if(!applyCors(req,res))return json(res,403,{error:'Origin not allowed'});
+      if(req.method==='OPTIONS'){
+        if(!req.headers.origin)return json(res,400,{error:'Origin required'});
+        return res.writeHead(204).end();
+      }
       res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
       res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
       if(req.method==='GET'&&url.pathname==='/health')return json(res,200,{ok:true,rooms:game.rooms.size,version:'0.6.1'});
