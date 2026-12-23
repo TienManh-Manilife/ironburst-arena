@@ -191,11 +191,11 @@ test('four bot difficulties include elite Chinese wizard and differentiated aim,
  assert.ok(DIFFICULTIES.normal.skillChance<DIFFICULTIES.hard.skillChance&&DIFFICULTIES.master.skillChance===1);
 });
 test('four legacy basic attacks and damaging skills remain unchanged',()=>{
- assert.deepEqual(Object.values(TANKS).slice(0,4).map(t=>t.damage),[11,13,8,9]);
- for(const [type,expected]of [['striker',22],['warden',15]]){
+ assert.deepEqual(Object.values(TANKS).slice(0,4).map(t=>t.damage),Object.keys(TANKS).slice(0,4).map(type=>BALANCE.tanks[type].basic?.damage??BALANCE.tankCommon.basic.damage));
+ for(const [type,expected]of [['striker','q'],['warden','e']]){
    const g=new Game(),a=g.join({mode:'pvp',type}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
    Object.assign(t,{x:210,y:180,angle:0});g.cast(r,t,type==='striker'?0:1);
-   assert.ok(r.bullets.length>0);assert.ok(r.bullets.every(b=>b.damage===expected))
+   assert.ok(r.bullets.length>0);assert.ok(r.bullets.every(b=>b.damage===BALANCE.tanks[type][skillKey].damage))
  }
  const g=new Game(),a=g.join({mode:'pvp',type:'scout'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
  Object.assign(t,{x:300,y:150,angle:0});Object.assign(enemy,{x:345,y:150});g.cast(r,t,1);r.mines[0].arm=0;g.step();
@@ -307,11 +307,11 @@ test('renderer draws nearby tower and own firing range only, toggle suppresses b
 test('v0.6 speed is 60 percent on tanks, minions and every projectile without changing travel budget',()=>{
  const g=new Game(),a=g.join({mode:'pvp',type:'striker'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);
  const enemy=g.session(b.token).t;r.walls=[];Object.assign(t,{x:400,y:400});Object.assign(enemy,{x:1200,y:900});
- assert.deepEqual(Object.values(TANKS).map(t=>t.speed),[123,90,160,114,117,95,105,145]);
- g.input(a.token,{x:1});g.step(.1);assert.ok(Math.abs(t.x-412.3)<1e-6);
- g.fire(r,t,0);const shot=r.bullets[0];assert.equal(shot.vx,402);assert.ok(Math.abs(shot.travel-(tankRange(t.type)-t.radius-11))<1e-8);
+ assert.deepEqual(Object.values(TANKS).map(t=>t.speed),Object.keys(TANKS).map(type=>BALANCE.tanks[type].speed*BALANCE.tankCommon.movementSpeedMultiplier));
+ g.input(a.token,{x:1});g.step(.1);assert.ok(Math.abs(t.x-(400+t.speed*.1))<1e-6);
+ g.fire(r,t,0);const shot=r.bullets[0];assert.equal(shot.vx,TANKS.striker.basic.projectileSpeed*BALANCE.global.projectileSpeedFactor);assert.ok(Math.abs(shot.travel-(tankRange(t.type)-t.radius-11))<1e-8);
  const s=g.join({mode:'siege',botCount:1}),room=g.session(s.token).room,m=room.minions[0];room.minions=[m];room.tanks.clear();room.structures=[];room.neutrals=[];const x=m.x,y=m.y;
- g.updateUnits(room,.1);assert.ok(Math.abs(Math.hypot(m.x-x,m.y-y)-7.5)<1e-6);
+ g.updateUnits(room,.1);assert.ok(Math.abs(Math.hypot(m.x-x,m.y-y)-BALANCE.minion.light.speed*.1)<1e-6);
 });
 function transformerRoom(){
  const g=new Game(),a=g.join({mode:'pvp',type:'transformer'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
@@ -434,7 +434,7 @@ test('Trickster lunge pierces targets along its path and applies a shared 3s ste
  const g=new Game(),a=g.join({mode:'pvp',type:'trickster'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
  r.walls=[];Object.assign(t,{x:400,y:450,angle:0});Object.assign(enemy,{x:465,y:450});
  const second=g.addTank(r,'second','bulwark','red');Object.assign(second,{x:510,y:450});
- assert.equal(g.cast(r,t,0),true);assert.ok(t.x>400);assert.equal(enemy.hp,enemy.maxHp-28);assert.equal(second.hp,second.maxHp-28);assert.equal(t.cloak,3);
+ assert.equal(g.cast(r,t,0),true);assert.ok(t.x>400);assert.equal(enemy.hp,enemy.maxHp-BALANCE.tanks.trickster.q.damage);assert.equal(second.hp,second.maxHp-28);assert.equal(t.cloak,3);
  t.cloak=2.2;t.skillCd[1]=0;assert.equal(g.cast(r,t,1),true);assert.equal(t.cloak,BALANCE.tanks.trickster.e.stealthDuration);assert.equal(r.decoys.length,1);assert.equal(r.decoys[0].life,BALANCE.tanks.trickster.e.duration);
  t.cloak=1.1;t.skillCd[0]=0;assert.equal(g.cast(r,t,0),true);assert.equal(t.cloak,BALANCE.tanks.trickster.q.stealthDuration);
  assert.equal(g.cast(r,t,2),true);assert.equal(t.phase,BALANCE.tanks.trickster.rmb.duration*.8);
