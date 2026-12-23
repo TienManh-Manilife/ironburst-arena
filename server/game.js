@@ -225,10 +225,9 @@ export class Game{
         if(Math.hypot(target.x-px,target.y-py)<=skill.trailRadius+target.radius)this.damage(room,target,skill.damage,t);
       }
       t.cloak=skill.cloakDuration;
-      this.effect(room,'blink',ex,ey,team,.35);
-      this.effect(room,'cloak',ex,ey,team,.45);
+
     }
-    else if(index===1){const x=t.x-Math.cos(t.angle)*34,y=t.y-Math.sin(t.angle)*34;room.decoys.push({id:randomUUID(),kind:'decoy',owner:t.id,team,x,y,angle:t.angle,hp:skill.hp,maxHp:skill.hp,life:skill.duration,radius:t.radius});t.cloak=skill.cloakDuration;this.effect(room,'decoy',x,y,team,.5);this.effect(room,'cloak',t.x,t.y,team,.45)}
+    else if(index===1){const x=t.x-Math.cos(t.angle)*34,y=t.y-Math.sin(t.angle)*34;room.decoys.push({id:randomUUID(),kind:'decoy',owner:t.id,team,x,y,angle:t.angle,hp:skill.hp,maxHp:skill.hp,life:skill.duration,radius:t.radius});t.cloak=skill.cloakDuration;this.effect(room,'decoy',x,y,team,.5)}
     else{t.phase=skill.duration;this.effect(room,'phase',t.x,t.y,team,.5)}
   }else if(t.type==='transformer'){
     if(index===1)this.fireSkill(room,t,t.angle,skill,'energy',{stun:skill.stunDuration});
