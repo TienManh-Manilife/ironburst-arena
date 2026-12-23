@@ -113,6 +113,7 @@ All bots route around terrain with A* and target opposing objectives in Siege. B
 | Transformer | Control | 105 | 117 | 10 | Orbital Strike (14s) | Energy Cannon (8s) | Piercing Pulse (6s) |
 | Sentinel | Defensive Support | 120 | 100 | 10 | Aegis Field (13s) | Guardian Link (15s) | Repulse Pulse (12s) |
 | Berserker | Bruiser | 125 | 108 | 12 | Breakthrough (10s) | Adrenaline (14s) | Ground Slam (12s) |
+| Mortar | Artillery / Area Denial | 88 | 98 | 10 | Heavy Shell (10s) | Target Marker (14s) | Recoil Drive (9s) |
 
 ### Transformer
 
@@ -126,6 +127,12 @@ All bots route around terrain with A* and target opposing objectives in Siege. B
 - Q — Breakthrough: lunges up to 190 units in the aimed direction, damaging every enemy crossed for 25; terrain and structures stop the movement.
 - E — Adrenaline: increases movement speed by 30% and basic-shot damage by 25% for 4 seconds.
 - Right click — Ground Slam: deals 22 damage and slows enemies in a 155-unit radius for 1.8 seconds.
+
+### Mortar
+
+- Q — Heavy Shell: launches an arcing shell toward the cursor. It explodes on arrival, dealing 38 damage in a 112-unit radius. Maximum targeting range: 700 units.
+- E — Target Marker: marks a point and calls a smaller artillery strike after 0.95 seconds, dealing 25 damage in a 128-unit radius and slowing enemies for 1.5 seconds. Maximum targeting range: 650 units.
+- Right click — Recoil Drive: uses the cannon's recoil to move backward up to 145 units; walls and collisions limit movement.
 
 ### Sentinel
 
