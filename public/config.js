@@ -37,8 +37,8 @@ const meta={
     skill('Repair Drone','✚',e,`Drone hồi ${e.heal} HP mỗi giây cho đồng minh trong bán kính ${e.radius}.`),
     skill('Overload','⚡',rmb,`Tăng sát thương drone ${pct(rmb.damageMultiplier-1)}% và tốc độ bắn trong ${rmb.duration}s.`)]},
   trickster:{name:'Trickster',role:'Mobility & Deception',color:'#c18cf2',skills:({q,e,rmb})=>[
-    skill('Blink','✧',q,`Dịch chuyển tối đa ${q.distance} đơn vị theo hướng ngắm.`),
-    skill('Decoy','◇',e,`Tạo phân thân có ${e.hp} HP tồn tại ${e.duration}s.`),
+    skill('Shadow Lunge','✧',q,`Lướt ${q.distance} đơn vị, gây ${q.damage} sát thương xuyên trên đường đi, sau đó tàng hình ${q.stealthDuration}s.`),
+    skill('Decoy','◇',e,`Tạo phân thân ${e.hp} HP tồn tại ${e.duration}s và tàng hình ${e.stealthDuration}s.`),
     skill('Phase Shift','◌',rmb,`Miễn nhiễm sát thương trong ${rmb.duration}s.`)]},
 };
 export const TANKS=Object.fromEntries(Object.entries(BALANCE.tanks).map(([type,def])=>{

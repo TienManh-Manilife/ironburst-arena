@@ -64,14 +64,12 @@ export function createServer(){
   const tick=setInterval(()=>{
     game.step();
     {
-      const snapshots=new Map();
       for(const [token,res]of streams){
         const s=game.session(token);
         if(!s){res.end();streams.delete(token);continue}
         if(res.destroyed||res.writableLength>256000){res.destroy();streams.delete(token);continue}
         if(s.room.tick%2!==0)continue;
-        if(!snapshots.has(s.room.code))snapshots.set(s.room.code,JSON.stringify(game.snapshot(s.room)));
-        res.write('data: '+snapshots.get(s.room.code)+'\n\n');
+        res.write('data: '+JSON.stringify(game.snapshot(s.room,s.t.id))+'\n\n');
       }
     }
   },1000/TICK_RATE).unref();

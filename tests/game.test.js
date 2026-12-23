@@ -430,11 +430,14 @@ test('Summoner deploys capped attack drones, repair drones and overloads attack 
  const repair=r.drones.find(d=>d.mode==='repair');Object.assign(repair,{x:t.x,y:t.y,fireCd:0});t.hp-=20;g.updateSpecialUnits(r,.1);assert.ok(t.hp>t.maxHp-20);
  Object.assign(r.drones[0],{x:enemy.x-10,y:enemy.y,fireCd:0});g.updateSpecialUnits(r,.1);assert.ok(r.bullets.some(b=>b.kind==='drone'));
 });
-test('Trickster blink, decoy targeting and phase immunity work on the server',()=>{
+test('Trickster lunge pierces targets along its path and applies a shared 3s stealth timer',()=>{
  const g=new Game(),a=g.join({mode:'pvp',type:'trickster'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
- Object.assign(t,{x:520,y:450,angle:0});const x=t.x;
- assert.equal(g.cast(r,t,0),true);assert.ok(t.x>x);
- assert.equal(g.cast(r,t,1),true);assert.equal(r.decoys.length,1);assert.equal(r.decoys[0].hp,35);
- assert.equal(g.cast(r,t,2),true);assert.equal(t.phase,.8);const hp=t.hp;g.damage(r,t,50,enemy);assert.equal(t.hp,hp);
- const snap=g.snapshot(r);assert.equal(snap.decoys.length,1);assert.equal(snap.tanks.find(o=>o.id===t.id).phase,.8);
+ r.walls=[];Object.assign(t,{x:400,y:450,angle:0});Object.assign(enemy,{x:465,y:450});
+ const second=g.addTank(r,'second','bulwark','red');Object.assign(second,{x:510,y:450});
+ assert.equal(g.cast(r,t,0),true);assert.ok(t.x>400);assert.equal(enemy.hp,enemy.maxHp-28);assert.equal(second.hp,second.maxHp-28);assert.equal(t.cloak,3);
+ t.cloak=2.2;t.skillCd[1]=0;assert.equal(g.cast(r,t,1),true);assert.equal(t.cloak,3);assert.equal(r.decoys.length,1);assert.equal(r.decoys[0].life,3);
+ t.cloak=1.1;t.skillCd[0]=0;assert.equal(g.cast(r,t,0),true);assert.equal(t.cloak,3);
+ assert.equal(g.cast(r,t,2),true);assert.equal(t.phase,.8);
+ const own=g.snapshot(r,t.id),opponent=g.snapshot(r,enemy.id);assert.ok(own.tanks.some(o=>o.id===t.id));assert.ok(!opponent.tanks.some(o=>o.id===t.id));
+ assert.equal(own.decoys.length,1);const hp=t.hp;g.damage(r,t,50,enemy);assert.equal(t.hp,hp);
 });
