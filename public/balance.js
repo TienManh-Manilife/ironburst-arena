@@ -215,8 +215,8 @@ export const BALANCE = {
     trickster: {
       hp: 85, speed: 145, radius: 16,
       basic: { damage: 9, cooldown: 0.38, range: 510, projectileSpeed: 760, projectileRadius: 3 },
-      q: { cooldown: 8, distance: 145 },
-      e: { cooldown: 13, duration: 3.5, hp: 35 },
+      q: { cooldown: 8, distance: 145, damage: 28, stealthDuration: 3 },
+      e: { cooldown: 13, duration: 3, hp: 35, stealthDuration: 3 },
       rmb: { cooldown: 14, duration: 0.8 }
     },
   },
