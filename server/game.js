@@ -84,7 +84,7 @@ export class Game{
   if(!Object.hasOwn(MODES,mode))throw Error('Invalid mode');
   let code;do{code=randomBytes(4).toString('hex').slice(0,6).toUpperCase()}while(this.rooms.has(code));
   const arena=arenaFor(mode),settings=normalizeRoomSettings(mode,botCount,difficulty);
-  const room={code,mode,...settings,arena,width:ARENAS[arena].width,height:ARENAS[arena].height,walls:ARENAS[arena].walls,structures:structuresFor(mode),minions:[],neutrals:neutralFor(mode),wave:0,waveTimer:0,tanks:new Map(),bullets:[],mines:[],effects:[],score:{blue:0,red:0},tick:0,ownerId:null,phase:'waiting',remaining:MODES[mode].duration,winner:null,round:0};
+  const room={code,mode,...settings,arena,width:ARENAS[arena].width,height:ARENAS[arena].height,walls:ARENAS[arena].walls,structures:structuresFor(mode),minions:[],neutrals:neutralFor(mode),drones:[],decoys:[],wave:0,waveTimer:0,tanks:new Map(),bullets:[],mines:[],effects:[],score:{blue:0,red:0},tick:0,ownerId:null,phase:'waiting',remaining:MODES[mode].duration,winner:null,round:0};
   this.rooms.set(code,room);
   const types=Object.keys(TANKS);
   for(let i=0;i<room.botCount;i++)this.addTank(room,'BOT '+(i+1),types[i%types.length],teamMode(mode)?(i%2?'blue':'red'):'red',true);
@@ -123,12 +123,12 @@ export class Game{
    Object.assign(t,{hp:position?t.maxHp:0,respawn:position?0:1,angle:t.team==='blue'?0:Math.PI,body:t.team==='blue'?0:Math.PI,fireCd:BALANCE.global.respawnFireDelay,dashCd:0,dashTime:0,skillCd:[0,0,0],shield:0,shieldTime:0,boost:0,slow:0,pulseSlow:0,stun:0,armor:0,cloak:0,rangeFlash:0,input:neutral(),botTurn:0,botThink:0,path:[],pathIndex:0,pathTimer:0,pathTarget:null,skillThink:[0,0,0],botIntent:neutral(),vx:0,vy:0});
  }
  startRound(room){
-  Object.assign(room,{phase:'playing',remaining:MODES[room.mode].duration,winner:null,score:{blue:0,red:0},bullets:[],mines:[],effects:[],structures:structuresFor(room.mode),minions:[],neutrals:neutralFor(room.mode),wave:0,waveTimer:0});room.round++;
+  Object.assign(room,{phase:'playing',remaining:MODES[room.mode].duration,winner:null,score:{blue:0,red:0},bullets:[],mines:[],effects:[],structures:structuresFor(room.mode),minions:[],neutrals:neutralFor(room.mode),drones:[],decoys:[],wave:0,waveTimer:0});room.round++;
   const all=[...room.tanks.values()];for(const t of all)t.hp=0;
   for(const t of all){this.resetTank(room,t);t.kills=t.deaths=0}
   if(room.mode==='siege')this.spawnWave(room)
  }
- finishRound(room,winner){room.phase='finished';room.winner=winner;room.bullets=[];room.mines=[];for(const t of room.tanks.values())t.input=neutral(t.angle)}
+ finishRound(room,winner){room.phase='finished';room.winner=winner;room.bullets=[];room.mines=[];room.drones=[];room.decoys=[];for(const t of room.tanks.values())t.input=neutral(t.angle)}
  rematch(token){const s=this.session(token);if(!s)throw Error('Invalid session');if(s.room.ownerId!==s.t.id)throw Error('Only the room host can start a new round');if(s.room.phase!=='finished')throw Error('Round is not finished');if(!this.canStart(s.room))throw Error('Waiting for an opponent');this.startRound(s.room);return true}
  leave(token){
   const s=this.session(token);if(!s)return false;const {room,t}=s;room.tanks.delete(t.id);this.sessions.delete(token);
@@ -163,6 +163,8 @@ export class Game{
  }
  damage(room,target,amount,source,slow=0){
   if(target.hp<=0||target.team===source.team)return;
+  if(target.phase>0){this.effect(room,'phase',target.x,target.y,target.team,.22);return}
+  if(target.kind==='decoy'){target.hp=Math.max(0,target.hp-amount);this.effect(room,'hit',target.x,target.y,source.team,.2,{damage:amount});return}
   if((target.kind==='core'||target.kind==='tower')&&!availableStructure(room,target)){this.effect(room,'shield',target.x,target.y,target.team,.3);return}
   const fromTank=source.tankSource??(!source.kind&&TANKS[source.type]!=null);
   if(target.kind==='tower'&&BALANCE.tower.immuneOutsideRange&&fromTank&&Math.hypot((source.originX??source.x)-target.x,(source.originY??source.y)-target.y)>attackRange(target)){
@@ -195,7 +197,19 @@ export class Game{
     else if(t.type==='transformer')this.fireSkill(room,t,t.angle,skill,'piercing',{pulseSlow:skill.slowDuration,piercing:skill.piercing});
     return true;
   }
-  if(t.type==='transformer'){
+  if(t.type==='sniper'){
+    if(index===0)this.fireSkill(room,t,t.angle,skill,'charged');
+    else if(index===1){t.scope=skill.duration;this.effect(room,'scope',t.x,t.y,team,.5)}
+    else{this.effect(room,'blink',t.x,t.y,team,.35);this.move(room,t,-Math.cos(t.angle)*skill.distance,-Math.sin(t.angle)*skill.distance);this.effect(room,'blink',t.x,t.y,team,.35)}
+  }else if(t.type==='summoner'){
+    if(index===0){const active=room.drones.filter(d=>d.owner===t.id&&d.mode==='attack');if(active.length<skill.maxActive)room.drones.push({id:randomUUID(),kind:'drone',type:'summoner',mode:'attack',owner:t.id,team,x:t.x,y:t.y,life:skill.lifetime,fireCd:.15,angle:Math.random()*Math.PI*2,damage:skill.damage,speed:skill.projectileSpeed,radius:skill.projectileRadius,range:skill.range,fireCooldown:skill.fireCooldown,overload:0})}
+    else if(index===1){if(!room.drones.some(d=>d.owner===t.id&&d.mode==='repair'))room.drones.push({id:randomUUID(),kind:'drone',type:'summoner',mode:'repair',owner:t.id,team,x:t.x,y:t.y,life:skill.lifetime,fireCd:0,angle:Math.random()*Math.PI*2,heal:skill.heal,radius:skill.radius})}
+    else{for(const d of room.drones)if(d.owner===t.id&&d.mode==='attack')d.overload=skill.duration;this.effect(room,'overload',t.x,t.y,team,.5)}
+  }else if(t.type==='trickster'){
+    if(index===0){this.effect(room,'blink',t.x,t.y,team,.35);this.move(room,t,Math.cos(t.angle)*skill.distance,Math.sin(t.angle)*skill.distance);this.effect(room,'blink',t.x,t.y,team,.35)}
+    else if(index===1){const x=t.x-Math.cos(t.angle)*34,y=t.y-Math.sin(t.angle)*34;room.decoys.push({id:randomUUID(),kind:'decoy',owner:t.id,team,x,y,angle:t.angle,hp:skill.hp,maxHp:skill.hp,life:skill.duration,radius:t.radius});this.effect(room,'decoy',x,y,team,.5)}
+    else{t.phase=skill.duration;this.effect(room,'phase',t.x,t.y,team,.5)}
+  }else if(t.type==='transformer'){
     if(index===1)this.fireSkill(room,t,t.angle,skill,'energy',{stun:skill.stunDuration});
     else{
       const range=skill.castRange??tankRange(t.type),dx=Number.isFinite(aim?.aimX)?clamp(aim.aimX,-1e6,1e6)-t.x:Math.cos(t.angle)*range,dy=Number.isFinite(aim?.aimY)?clamp(aim.aimY,-1e6,1e6)-t.y:Math.sin(t.angle)*range;
@@ -224,7 +238,7 @@ export class Game{
   t.skillThink=[0,1,2].map(i=>Math.max(0,(t.skillThink[i]||0)-dt));
   if(t.botThink<=0){
     t.botThink=cfg.reaction;
-    const hostile=[...room.tanks.values()].filter(o=>o.team!==t.team&&o.hp>0&&!o.cloak);
+    const hostile=[...room.tanks.values(),...room.decoys].filter(o=>o.team!==t.team&&o.hp>0&&!o.cloak);
     const troops=room.minions.filter(o=>o.team!==t.team&&o.hp>0);
     const structures=room.structures.filter(o=>o.team!==t.team&&availableStructure(room,o));
     const closest=list=>[...list].sort((a,b)=>dist(t,a)-dist(t,b))[0];
@@ -318,6 +332,22 @@ export class Game{
     if(target&&n.fireCd===0){n.angle=angleTo(n,target);this.fireUnit(room,n,n.angle,BALANCE.neutral,'neutral');n.fireCd=BALANCE.neutral.cooldown}
   }
  }
+ updateSpecialUnits(room,dt){
+  for(const d of room.decoys)d.life-=dt;
+  for(const d of room.drones){
+   d.life-=dt;d.overload=Math.max(0,(d.overload||0)-dt);
+   const owner=room.tanks.get(d.owner);if(!owner||owner.hp<=0){d.life=0;continue}
+   d.angle=(d.angle||0)+dt*1.8;const tx=owner.x+Math.cos(d.angle)*38,ty=owner.y+Math.sin(d.angle)*38;
+   d.x+=(tx-d.x)*Math.min(1,dt*5);d.y+=(ty-d.y)*Math.min(1,dt*5);
+   d.fireCd-=dt;
+   if(d.mode==='repair'){if(d.fireCd<=0){for(const ally of room.tanks.values())if(ally.team===d.team&&ally.hp>0&&dist(ally,d)<=d.radius)ally.hp=Math.min(ally.maxHp,ally.hp+d.heal);d.fireCd=1}}
+   else if(d.fireCd<=0){
+    const target=[...room.tanks.values(),...room.minions].filter(o=>o.team!==d.team&&o.hp>0&&!o.cloak&&dist(o,d)<=d.range&&lineOfSight(room,d,o)).sort((a,b)=>dist(a,d)-dist(b,d))[0];
+    if(target){const a=angleTo(d,target),ok=this.fire(room,d,a,{damage:d.damage*(d.overload>0?BALANCE.tanks.summoner.rmb.damageMultiplier:1),speed:d.speed,radius:d.radius,projectileTravel:d.range,kind:'drone'});if(ok){room.bullets.at(-1).owner=d.owner;d.fireCd=d.fireCooldown*(d.overload>0?BALANCE.tanks.summoner.rmb.fireCooldownMultiplier:1)}else d.fireCd=.2}else d.fireCd=.15;
+   }
+  }
+  room.drones=room.drones.filter(d=>d.life>0);
+ }
  updateStructures(room,dt){
   for(const s of room.structures){
    if(!s.hp)continue;s.stun=Math.max(0,(s.stun||0)-dt);if(s.stun>0)continue;s.fireCd=Math.max(0,s.fireCd-dt);if(s.fireCd>0)continue;
@@ -335,7 +365,7 @@ export class Game{
    for(const t of room.tanks.values()){
     const def=TANKS[t.type];if(t.hp<=0){t.respawn-=dt;if(t.respawn<=0)this.resetTank(room,t);continue}
     const i=t.bot?this.botInput(room,t,dt):now-t.lastInput>350?neutral(t.angle):t.input;
-    for(const key of ['fireCd','dashCd','dashTime','shieldTime','boost','slow','pulseSlow','stun','armor','cloak','rangeFlash'])t[key]=Math.max(0,t[key]-dt);
+    for(const key of ['fireCd','dashCd','dashTime','shieldTime','boost','slow','pulseSlow','stun','armor','cloak','rangeFlash','scope','phase','overload'])t[key]=Math.max(0,t[key]-dt);
     if(t.shieldTime===0)t.shield=0;t.skillCd=t.skillCd.map(cd=>Math.max(0,cd-dt));t.angle=i.angle;
     if(t.stun>0){t.vx=t.vy=0;t.dashTime=0;continue}
     if(i.q)this.cast(room,t,0,i);if(i.e)this.cast(room,t,1,i);if(i.r)this.cast(room,t,2,i);
@@ -343,10 +373,10 @@ export class Game{
     const speed=def.speed*(t.dashTime?def.dash.speedMultiplier:1)*(t.boost?BALANCE.tanks.striker.e.speedMultiplier:1)*(t.slow?def.slowMultiplier:t.pulseSlow>0?BALANCE.tanks.transformer.rmb.slowMultiplier:1),ox=t.x,oy=t.y;
     if(i.x||i.y){t.body=Math.atan2(i.y,i.x);this.move(room,t,i.x*speed*dt,i.y*speed*dt)}
     t.vx=(t.x-ox)/dt;t.vy=(t.y-oy)/dt;
-    if(i.fire&&t.fireCd===0){this.fire(room,t,t.angle);t.fireCd=def.cooldown*(t.boost?BALANCE.tanks.striker.e.fireCooldownMultiplier:1)}
+    if(i.fire&&t.fireCd===0){if(t.type==='sniper'&&t.scope>0){const sk=def.e;this.fire(room,t,t.angle,{damage:def.basic.damage*sk.damageMultiplier,range:def.basic.range*sk.rangeMultiplier,kind:'scoped'})}else this.fire(room,t,t.angle);t.fireCd=def.cooldown*(t.boost?BALANCE.tanks.striker.e.fireCooldownMultiplier:1)}
    }
-   this.updateUnits(room,dt);this.updateStructures(room,dt);
-   const remaining=[],targets=[...room.structures,...room.tanks.values(),...room.minions,...room.neutrals];
+   this.updateSpecialUnits(room,dt);this.updateUnits(room,dt);this.updateStructures(room,dt);
+   const remaining=[],targets=[...room.structures,...room.tanks.values(),...room.minions,...room.neutrals,...room.decoys];
    for(const b of room.bullets){
     if(room.phase!=='playing')break;
     const speed=Math.hypot(b.vx,b.vy),travel=Math.min(b.travel??Infinity,speed*Math.min(dt,b.life));
@@ -386,7 +416,7 @@ export class Game{
  }
  snapshot(room){
   return {code:room.code,mode:room.mode,botCount:room.botCount,difficulty:room.difficulty,arena:room.arena,tick:room.tick,score:room.score,ownerId:room.ownerId,phase:room.phase,remaining:room.remaining,winner:room.winner,round:room.round,rules:MODES[room.mode],
-   tanks:[...room.tanks.values()].map(({id,name,type,team,bot,x,y,angle,body,hp,maxHp,kills,deaths,respawn,dashCd,radius,skillCd,shield,boost,slow,pulseSlow,stun,armor,cloak,rangeFlash,vx,vy})=>({id,name,type,team,bot,x,y,angle,body,hp,maxHp,kills,deaths,respawn,dashCd,radius,skillCd,shield,boost,slow,pulseSlow,stun,armor,cloak,rangeFlash,vx,vy})),
-   bullets:room.bullets.map(({id,x,y,team,vx,vy,radius,kind})=>({id,x,y,team,vx,vy,radius,kind})),structures:room.structures,minions:room.minions.map(({id,kind,type,lane,team,x,y,angle,radius,hp,maxHp})=>({id,kind,type,lane,team,x,y,angle,radius,hp,maxHp})),neutrals:room.neutrals.map(({id,kind,team,x,y,angle,radius,hp,maxHp,respawn})=>({id,kind,team,x,y,angle,radius,hp,maxHp,respawn})),wave:room.wave,waveTimer:room.waveTimer,mines:room.mines.map(({id,x,y,team,arm})=>({id,x,y,team,arm})),effects:room.effects,world:{width:room.width,height:room.height,walls:room.walls}};
+   tanks:[...room.tanks.values()].map(({id,name,type,team,bot,x,y,angle,body,hp,maxHp,kills,deaths,respawn,dashCd,radius,skillCd,shield,boost,slow,pulseSlow,stun,armor,cloak,rangeFlash,phase,scope,overload,vx,vy})=>({id,name,type,team,bot,x,y,angle,body,hp,maxHp,kills,deaths,respawn,dashCd,radius,skillCd,shield,boost,slow,pulseSlow,stun,armor,cloak,rangeFlash,phase,scope,overload,vx,vy})),
+   bullets:room.bullets.map(({id,x,y,team,vx,vy,radius,kind})=>({id,x,y,team,vx,vy,radius,kind})),structures:room.structures,minions:room.minions.map(({id,kind,type,lane,team,x,y,angle,radius,hp,maxHp})=>({id,kind,type,lane,team,x,y,angle,radius,hp,maxHp})),neutrals:room.neutrals.map(({id,kind,team,x,y,angle,radius,hp,maxHp,respawn})=>({id,kind,team,x,y,angle,radius,hp,maxHp,respawn})),wave:room.wave,waveTimer:room.waveTimer,mines:room.mines.map(({id,x,y,team,arm})=>({id,x,y,team,arm})),drones:room.drones.map(({id,mode,owner,team,x,y,life,overload})=>({id,mode,owner,team,x,y,life,overload})),decoys:room.decoys.map(({id,owner,team,x,y,angle,hp,maxHp,radius,life})=>({id,owner,team,x,y,angle,hp,maxHp,radius,life})),effects:room.effects,world:{width:room.width,height:room.height,walls:room.walls}};
  }
 }
