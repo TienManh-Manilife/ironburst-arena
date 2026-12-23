@@ -430,6 +430,16 @@ test('Summoner deploys capped attack drones, repair drones and overloads attack 
  const repair=r.drones.find(d=>d.mode==='repair');Object.assign(repair,{x:t.x,y:t.y,fireCd:0});t.hp-=20;g.updateSpecialUnits(r,.1);assert.ok(t.hp>t.maxHp-20);
  Object.assign(r.drones[0],{x:enemy.x-10,y:enemy.y,fireCd:0});g.updateSpecialUnits(r,.1);assert.ok(r.bullets.some(b=>b.kind==='drone'));
 });
+test('Sentinel protects nearby allies, links the weakest ally and repulses nearby enemies',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'sentinel'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+ const ally=g.addTank(r,'ally','warden','blue');r.walls=[];
+ Object.assign(t,{x:400,y:400,angle:0});Object.assign(ally,{x:430,y:455,hp:55});Object.assign(enemy,{x:510,y:400});
+ assert.equal(g.cast(r,t,0),true);assert.equal(t.shield,BALANCE.tanks.sentinel.q.shield);assert.equal(ally.shield,BALANCE.tanks.sentinel.q.shield);
+ ally.shield=0;ally.shieldTime=0;t.skillCd[1]=0;assert.equal(g.cast(r,t,1),true);assert.equal(ally.guard,BALANCE.tanks.sentinel.e.duration);assert.equal(ally.guardReduction,BALANCE.tanks.sentinel.e.damageReduction);
+ const before=ally.hp;g.damage(r,ally,20,enemy);assert.equal(ally.hp,before-20*(1-BALANCE.tanks.sentinel.e.damageReduction));
+ t.skillCd[2]=0;const enemyX=enemy.x,enemyHp=enemy.hp;assert.equal(g.cast(r,t,2),true);assert.ok(enemy.x>enemyX);assert.equal(enemy.hp,enemyHp-BALANCE.tanks.sentinel.rmb.damage);
+ assert.equal(g.cast(r,t,2),false);
+});
 test('Trickster lunge pierces targets along its path and applies a shared 3s stealth timer',()=>{
  const g=new Game(),a=g.join({mode:'pvp',type:'trickster'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
  r.walls=[];Object.assign(t,{x:400,y:450,angle:0});Object.assign(enemy,{x:465,y:450});
