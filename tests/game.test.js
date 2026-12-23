@@ -89,7 +89,7 @@ test('expired last client frees room and session',()=>{
  assert.equal(g.rooms.size,0);assert.equal(g.sessions.size,0);
 });
 
-import {TANKS,MODES,MAX_BOTS} from '../public/config.js';
+import {TANKS,MODES,MAX_BOTS,BALANCE} from '../public/config.js';
 import {findPath} from '../server/game.js';
 
 test('bot counts and difficulties are server validated for every mode',()=>{
@@ -472,4 +472,18 @@ test('Berserker Adrenaline buffs movement and basic damage; Ground Slam damages 
  t.fireCd=0;g.input(a.token,{fire:true,angle:0});g.step();assert.ok(r.bullets.some(b=>b.kind==='rage'&&b.damage===BALANCE.tanks.berserker.basic.damage*BALANCE.tanks.berserker.e.damageMultiplier));
  t.skillCd[2]=0;const hp=enemy.hp;assert.equal(g.cast(r,t,2),true);
  assert.equal(enemy.hp,hp-BALANCE.tanks.berserker.rmb.damage);assert.ok(enemy.slow>0);
+});
+
+
+test('Mortar Heavy Shell and Target Marker land at the aimed point with AoE damage; Recoil Drive retreats',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'mortar'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+ r.walls=[];Object.assign(t,{x:300,y:300,angle:0});Object.assign(enemy,{x:500,y:300});
+ const q=BALANCE.tanks.mortar.q;
+ assert.equal(g.cast(r,t,0,{aimX:500,aimY:300}),true);assert.equal(r.shells.length,1);
+ for(let i=0;i<Math.ceil(r.shells[0].total*30)+1;i++)g.step(1/30);
+ assert.equal(enemy.hp,enemy.maxHp-q.damage);assert.equal(r.shells.length,0);
+ t.skillCd[1]=0;enemy.hp=enemy.maxHp;assert.equal(g.cast(r,t,1,{aimX:500,aimY:300}),true);
+ for(let i=0;i<Math.ceil(BALANCE.tanks.mortar.e.flightTime*30)+1;i++)g.step(1/30);
+ assert.equal(enemy.hp,enemy.maxHp-BALANCE.tanks.mortar.e.damage);assert.ok(enemy.slow>0);
+ t.skillCd[2]=0;const before=t.x;assert.equal(g.cast(r,t,2),true);assert.ok(t.x<before);
 });
