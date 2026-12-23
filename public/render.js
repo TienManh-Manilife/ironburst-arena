@@ -69,7 +69,7 @@ function background(arena){
 export function drawTank(c,t,own=false,portrait=false){
  if(t.hp<=0)return;
  const r=t.radius||TANKS[t.type]?.radius||19,team=TEAM[t.team]||TEAM.blue,body=TANKS[t.type]?.color||'#9eb5b8';
- const base=t.type==='bulwark'?'#405d71':t.type==='scout'?'#205e58':t.type==='warden'?'#524770':t.type==='transformer'?'#204c6a':t.type==='sniper'?'#714b55':t.type==='summoner'?'#4e4d83':t.type==='trickster'?'#583d78':t.type==='sentinel'?'#315c66':'#765338';
+ const base=t.type==='bulwark'?'#405d71':t.type==='scout'?'#205e58':t.type==='warden'?'#524770':t.type==='transformer'?'#204c6a':t.type==='sniper'?'#714b55':t.type==='summoner'?'#4e4d83':t.type==='trickster'?'#583d78':t.type==='sentinel'?'#315c66':t.type==='berserker'?'#75402e':'#765338';
  c.save();c.translate(t.x,t.y);
  if(!portrait){
   c.fillStyle='#0008';c.save();c.scale(1,.64);circle(c,3,9,r+8);c.restore();
