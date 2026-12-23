@@ -143,6 +143,11 @@ export class Game{
   const allow=(x,y)=>!worldHit(room,x,y,t.radius)&&![...room.tanks.values()].some(o=>o.id!==t.id&&o.hp>0&&Math.hypot(x-o.x,y-o.y)<t.radius+o.radius-2);
   for(let k=0;k<n;k++){const x=t.x+dx/n,y=t.y+dy/n;if(allow(x,t.y))t.x=x;if(allow(t.x,y))t.y=y}return Math.hypot(t.x-x0,t.y-y0);
  }
+ moveThroughUnits(room,t,dx,dy){
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/8)),x0=t.x,y0=t.y;
+  for(let k=0;k<n;k++){const x=t.x+dx/n,y=t.y+dy/n;if(!worldHit(room,x,y,t.radius)){t.x=x;t.y=y}else break}
+  return Math.hypot(t.x-x0,t.y-y0);
+ }
  fire(room,t,angle,options={}){
   if(room.bullets.length>=1000)return false;
   const tankSource=!t.kind,basic=TANKS[t.type]?.basic??BALANCE.tankCommon.basic;
@@ -212,7 +217,7 @@ export class Game{
     if(index===0){
       const sx=t.x,sy=t.y,dx=Math.cos(t.angle)*skill.distance,dy=Math.sin(t.angle)*skill.distance;
       this.effect(room,'blink',sx,sy,team,.35);
-      this.move(room,t,dx,dy);
+      this.moveThroughUnits(room,t,dx,dy);
       const ex=t.x,ey=t.y,vx=ex-sx,vy=ey-sy,len2=vx*vx+vy*vy;
       for(const target of enemiesOf(room,t)){
         const u=len2>0?clamp(((target.x-sx)*vx+(target.y-sy)*vy)/len2,0,1):0;
