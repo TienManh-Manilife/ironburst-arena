@@ -175,8 +175,8 @@ export const BALANCE = {
       },
       q: { // Orbital Strike: chọn vị trí bằng con trỏ và gây sát thương trong vùng tại điểm đó.
         cooldown: 14, // Thời gian hồi kỹ năng Q.
-        damage: 40, // Sát thương lên mỗi mục tiêu trong vùng nổ.
-        radius: 1000, // Bán kính vùng gây sát thương quanh vị trí được chọn.
+        damage: 30, // Sát thương lên mỗi mục tiêu trong vùng nổ.
+        radius: 200, // Bán kính vùng gây sát thương quanh vị trí được chọn.
         castRange: null, // Tầm chọn vị trí; null nghĩa là dùng tầm bắn thường của Transformer.
       },
       e: { // Energy Cannon: bắn đạn năng lượng gây sát thương và choáng.
@@ -189,7 +189,7 @@ export const BALANCE = {
       },
       rmb: { // Piercing Pulse: bắn đạn xuyên nhiều mục tiêu và gây hiệu ứng làm chậm.
         cooldown: 6, // Thời gian hồi kỹ năng chuột phải.
-        damage: 20, // Sát thương gây ra cho mỗi mục tiêu bị xuyên trúng.
+        damage: 15, // Sát thương gây ra cho mỗi mục tiêu bị xuyên trúng.
         projectileSpeed: 790, // Tốc độ cơ sở của đạn trước hệ số toàn cục.
         projectileRadius: 15, // Bán kính hitbox của đạn xuyên.
         range: 632.1, // Tầm bay tối đa của đạn xuyên.
