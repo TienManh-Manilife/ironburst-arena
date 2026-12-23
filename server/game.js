@@ -139,9 +139,18 @@ export class Game{
  }
  effect(room,kind,x,y,team,life=.35,extra={}){room.effects.push({id:++this.eventId,kind,x,y,team,life,total:life,...extra});if(room.effects.length>250)room.effects.shift()}
  move(room,t,dx,dy){
-  const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/8)),x0=t.x,y0=t.y,others=[...room.tanks.values()];
-  const allow=(x,y)=>!worldHit(room,x,y,t.radius)&&!others.some(o=>o.id!==t.id&&o.hp>0&&Math.hypot(x-o.x,y-o.y)<t.radius+o.radius-2);
-  for(let k=0;k<n;k++){const x=t.x+dx/n,y=t.y+dy/n;if(allow(x,t.y))t.x=x;if(allow(t.x,y))t.y=y}return Math.hypot(t.x-x0,t.y-y0);
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/8)),x0=t.x,y0=t.y,stepX=dx/n,stepY=dy/n;
+  const allow=(x,y)=>{
+   if(worldHit(room,x,y,t.radius))return false;
+   for(const o of room.tanks.values()){
+    if(o.id===t.id||o.hp<=0)continue;
+    const rr=t.radius+o.radius-2,ox=x-o.x,oy=y-o.y;
+    if(ox*ox+oy*oy<rr*rr)return false;
+   }
+   return true;
+  };
+  for(let k=0;k<n;k++){const x=t.x+stepX,y=t.y+stepY;if(allow(x,t.y))t.x=x;if(allow(t.x,y))t.y=y}
+  return Math.hypot(t.x-x0,t.y-y0);
  }
  fire(room,t,angle,options={}){
   if(room.bullets.length>=1000)return false;
@@ -395,9 +404,16 @@ export class Game{
    if(shell.life>0){remaining.push(shell);continue}
    this.effect(room,'explosion',shell.targetX,shell.targetY,shell.team,.7,{size:shell.radius/48});
    const source={id:shell.owner,owner:shell.owner,team:shell.team,tankSource:true,originX:shell.originX,originY:shell.originY};
-   for(const target of enemiesOf(room,source)){
-    if(dist(target,{x:shell.targetX,y:shell.targetY})<=shell.radius&&lineOfSight(room,{x:shell.targetX,y:shell.targetY},target))this.damage(room,target,shell.damage,source,shell.slow);
-   }
+   const rr=shell.radius*shell.radius,x=shell.targetX,y=shell.targetY;
+   const hit=target=>{
+    if(target.team===shell.team||target.hp<=0)return;
+    const dx=target.x-x,dy=target.y-y;
+    if(dx*dx+dy*dy<=rr&&lineOfSight(room,{x,y},target))this.damage(room,target,shell.damage,source,shell.slow);
+   };
+   for(const target of room.tanks.values())hit(target);
+   for(const target of room.minions)hit(target);
+   for(const target of room.neutrals)hit(target);
+   for(const target of room.structures)hit(target);
   }
   room.shells=remaining;
  }
@@ -422,9 +438,23 @@ export class Game{
  updateStructures(room,dt){
   for(const s of room.structures){
    if(!s.hp)continue;s.stun=Math.max(0,(s.stun||0)-dt);if(s.stun>0)continue;s.fireCd=Math.max(0,s.fireCd-dt);if(s.fireCd>0)continue;
-   const inRange=t=>t.team!==s.team&&t.hp>0&&!t.cloak&&dist(t,s)<=attackRange(s)&&lineOfSight(room,s,t);
-   // Towers prefer incoming minions, enabling tank teams to push a lane behind them.
-   const target=room.minions.filter(inRange).sort((a,b)=>dist(a,s)-dist(b,s))[0]??[...room.tanks.values()].filter(inRange).sort((a,b)=>dist(a,s)-dist(b,s))[0];
+   const range=attackRange(s),range2=range*range;
+   // Towers retain minion-first priority, selecting the nearest valid target without filter/sort allocations.
+   let target=null,best=Infinity;
+   for(const m of room.minions){
+    if(m.team===s.team||m.hp<=0)continue;
+    const dx=m.x-s.x,dy=m.y-s.y,d2=dx*dx+dy*dy;
+    if(d2>=range2||d2>=best||!lineOfSight(room,s,m))continue;
+    best=d2;target=m;
+   }
+   if(!target){
+    for(const t of room.tanks.values()){
+     if(t.team===s.team||t.hp<=0||t.cloak)continue;
+     const dx=t.x-s.x,dy=t.y-s.y,d2=dx*dx+dy*dy;
+     if(d2>=range2||d2>=best||!lineOfSight(room,s,t))continue;
+     best=d2;target=t;
+    }
+   }
    if(target){const def=BALANCE[s.kind];this.fireUnit(room,s,angleTo(s,target),def,'tower');s.fireCd=def.cooldown}
   }
  }
