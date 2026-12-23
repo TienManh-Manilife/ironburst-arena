@@ -48,6 +48,10 @@ const meta={
     skill('Breakthrough','➤',q,`Lao ${q.distance} đơn vị, gây ${q.damage} sát thương xuyên trên đường đi; bị chặn bởi vật cản.`),
     skill('Adrenaline','⚡',e,`Tăng tốc chạy ${pct(e.speedMultiplier-1)}% và sát thương đạn thường ${pct(e.damageMultiplier-1)}% trong ${e.duration}s.`),
     skill('Ground Slam','✹',rmb,`Gây ${rmb.damage} sát thương và làm chậm ${rmb.slowDuration}s trong bán kính ${rmb.radius}.`)]},
+  mortar:{name:'Mortar',role:'Artillery / Area Denial',color:'#e7b86c',skills:({q,e,rmb})=>[
+    skill('Heavy Shell','◉',q,`Bắn đạn cầu vồng tới điểm chỉ định, nổ trong bán kính ${q.radius} và gây ${q.damage} sát thương.`),
+    skill('Target Marker','⌖',e,`Đánh dấu khu vực trong tầm ${e.range}; pháo kích sau ${e.flightTime}s, gây ${e.damage} sát thương và làm chậm ${e.slowDuration}s.`),
+    skill('Recoil Drive','↙',rmb,`Dùng lực giật lùi nhanh ${rmb.distance} đơn vị theo hướng ngược lại.`)]},
 
 };
 export const TANKS=Object.fromEntries(Object.entries(BALANCE.tanks).map(([type,def])=>{

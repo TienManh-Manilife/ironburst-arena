@@ -473,3 +473,17 @@ test('Berserker Adrenaline buffs movement and basic damage; Ground Slam damages 
  t.skillCd[2]=0;const hp=enemy.hp;assert.equal(g.cast(r,t,2),true);
  assert.equal(enemy.hp,hp-BALANCE.tanks.berserker.rmb.damage);assert.ok(enemy.slow>0);
 });
+
+
+test('Mortar Heavy Shell and Target Marker land at the aimed point with AoE damage; Recoil Drive retreats',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'mortar'}),b=g.join({code:a.code,type:'bulwark'}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;
+ r.walls=[];Object.assign(t,{x:300,y:300,angle:0});Object.assign(enemy,{x:500,y:300});
+ const q=BALANCE.tanks.mortar.q;
+ assert.equal(g.cast(r,t,0,{aimX:500,aimY:300}),true);assert.equal(r.shells.length,1);
+ const shellFlight=r.shells[0].total;for(let i=0;i<Math.ceil(shellFlight*30)+1;i++)g.step(1/30);
+ assert.equal(enemy.hp,enemy.maxHp-q.damage);assert.equal(r.shells.length,0);
+ t.skillCd[1]=0;enemy.hp=enemy.maxHp;assert.equal(g.cast(r,t,1,{aimX:500,aimY:300}),true);
+ for(let i=0;i<Math.ceil(BALANCE.tanks.mortar.e.flightTime*30)+1;i++)g.step(1/30);
+ assert.equal(enemy.hp,enemy.maxHp-BALANCE.tanks.mortar.e.damage);assert.ok(enemy.slow>0);
+ t.skillCd[2]=0;const before=t.x;assert.equal(g.cast(r,t,2),true);assert.ok(t.x<before);
+});
