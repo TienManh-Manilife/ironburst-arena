@@ -75,6 +75,7 @@ export function drawTank(c,t,own=false,portrait=false){
   c.fillStyle='#0008';c.save();c.scale(1,.64);circle(c,3,9,r+8);c.restore();
   if(own){strokeCircle(c,0,0,r+11,'#dbff92',2.4);strokeCircle(c,0,0,r+15,'#dbff9233',1)}
   if(t.shield>0)strokeCircle(c,0,0,r+9,'#61ddffb8',3);
+  if(t.recall>0){const progress=1-t.recall/(t.recallTotal||5);c.save();c.globalAlpha=.42+.22*Math.sin(performance.now()/110);const beam=grad(c,-r*1.8,-520,r*1.8,0,[[0,'#9beaff00'],[.5,'#b9f4ffbb'],[1,'#9beaff00']]);c.fillStyle=beam;c.beginPath();c.moveTo(-r*1.8,-520);c.lineTo(r*1.8,-520);c.lineTo(r*.7,0);c.lineTo(-r*.7,0);c.closePath();c.fill();c.globalAlpha=1;strokeCircle(c,0,0,r+17,'#b8f4ff',2+progress*2);c.restore()}
    if(t.guard>0)strokeCircle(c,0,0,r+13,'#72e7f5',3);
   if(t.stun>0){c.fillStyle='#ffd768';for(let i=0;i<3;i++)circle(c,(i-1)*9,-r-8,2.5)}
   if(t.armor>0)strokeCircle(c,0,0,r+7,'#e9b36d',3);
@@ -157,6 +158,7 @@ export function renderFrame(c,state,previous,alpha,ownId,arena='foundry',type='s
  // Use a source crop in-game to avoid painting the full large world every frame.
  if(state)c.drawImage(cached.get(arena),camera.x,camera.y,camera.width,camera.height,camera.x,camera.y,camera.width,camera.height);
  else c.drawImage(cached.get(arena),0,0);
+ if(state?.healingZones)for(const z of state.healingZones){c.save();c.fillStyle=(z.team==='blue'?'#5ce0f4':'#ff777a')+'18';c.strokeStyle=(z.team==='blue'?'#5ce0f4':'#ff777a')+'aa';c.lineWidth=5;c.beginPath();c.arc(z.x,z.y,z.radius,0,Math.PI*2);c.fill();c.setLineDash([12,8]);c.stroke();c.setLineDash([]);c.restore()}
  const inView=(o,pad=110)=>!state||o.x>=camera.x-pad&&o.x<=camera.x+camera.width+pad&&o.y>=camera.y-pad&&o.y<=camera.y+camera.height+pad;
  const structures=state?.structures||structuresFor(arena==='bastion'?'siege':'pvp');
  const drawStructures=()=>{for(const s of structures)if(inView(s))structure(c,s,(s.kind==='core'&&coreProtected(structures,s.team))||(s.tier==='inner'&&structures.some(o=>o.team===s.team&&o.lane===s.lane&&o.tier==='outer'&&o.hp>0)));};
