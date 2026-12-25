@@ -44,3 +44,15 @@ body{display:block}
 
 /* Three additional tank classes */
 .tank-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tank-card{min-width:0}.tank-card b,.tank-card small{max-width:100%;overflow-wrap:anywhere}
+
+/* Home-first lobby and quick navigation */
+.home-panel{width:min(460px,100%);gap:14px}
+.home-intro{margin:0;color:#b9cbd8;font-size:13px;line-height:1.55}
+.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:3px}
+.home-actions .primary{min-height:58px;align-items:center;grid-column:1/-1}
+.home-action{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-height:66px;padding:10px 12px;border:1px solid #3a5267;border-radius:7px;background:linear-gradient(145deg,#1a2b3a,#12202d);color:var(--ink);text-align:left}
+.home-action b{font-size:12px;color:var(--lime);letter-spacing:.3px}
+.home-action small{font-size:10px;color:var(--muted);line-height:1.35}
+#homeScreen #name{font-size:15px;padding:11px 12px}
+.menu-content:has(#homeScreen:not([hidden])){align-items:center}
+@media(max-width:600px){.home-panel{width:100%}.home-actions{gap:7px}.home-action{min-height:60px;padding:8px}.home-action b{font-size:11px}.home-action small{font-size:9px}}
