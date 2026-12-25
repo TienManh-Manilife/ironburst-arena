@@ -34,6 +34,21 @@ function spawn(room,team,radius){
  }
  return candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:null;
 }
+function spawnInHealingZone(room,team,radius){
+ const zone=zoneFor(room,team);
+ if(!zone)return spawn(room,team,radius);
+ const safe=[],free=[];
+ for(let ring=12;ring<=zone.radius-radius-4;ring+=12){
+  for(let angle=0;angle<Math.PI*2;angle+=.25){
+   const x=zone.x+Math.cos(angle)*ring,y=zone.y+Math.sin(angle)*ring;
+   if(Math.hypot(x-zone.x,y-zone.y)>zone.radius-radius||worldHit(room,x,y,radius))continue;
+   const p={x,y};safe.push(p);
+   if(![...room.tanks.values()].some(t=>t.hp>0&&Math.hypot(t.x-x,t.y-y)<radius+t.radius+8))free.push(p);
+  }
+ }
+ const choices=free.length?free:safe;
+ return choices.length?choices[Math.floor(Math.random()*choices.length)]:{x:zone.x,y:zone.y};
+}
 const CELL=55;
 // A* with a binary heap and bounded expansion; room-dependent dimensions.
 export function findPath(room,from,to,radius){
@@ -125,7 +140,7 @@ export class Game{
  input(token,input){const s=this.session(token);if(!s)return false;s.t.input=normalizeInput(input);s.t.lastInput=s.t.lastSeen=Date.now();return true}
  roomsList(){return [...this.rooms.values()].filter(r=>r.mode!=='solo'&&this.humans(r).length<MAX_PLAYERS).map(r=>({code:r.code,mode:r.mode,humans:this.humans(r).length,maxPlayers:MAX_PLAYERS,botCount:r.botCount,difficulty:r.difficulty,phase:r.phase}));}
  resetTank(room,t){
-   const position=spawn(room,t.team,t.radius);if(position)Object.assign(t,position);
+   const position=spawnInHealingZone(room,t.team,t.radius);if(position)Object.assign(t,position);
    Object.assign(t,{hp:position?t.maxHp:0,respawn:position?0:1,recall:0,recallTotal:0,minorCd:0,minorSpeed:0,permanentShield:false,shield:0,shieldTime:0,healUntil:0,healActive:false,angle:t.team==='blue'?0:Math.PI,body:t.team==='blue'?0:Math.PI,fireCd:BALANCE.global.respawnFireDelay,dashCd:0,dashTime:0,skillCd:[0,0,0],shield:0,shieldTime:0,guard:0,guardReduction:0,boost:0,rage:0,slow:0,pulseSlow:0,stun:0,armor:0,cloak:0,rangeFlash:0,scope:0,phase:0,overload:0,input:neutral(),botTurn:0,botThink:0,path:[],pathIndex:0,pathTimer:0,pathTarget:null,skillThink:[0,0,0],botIntent:neutral(),vx:0,vy:0});
  }
  startRound(room){
@@ -201,7 +216,7 @@ export class Game{
   if(target.hp===0){
     this.effect(room,'explosion',target.x,target.y,target.team,.7,{size:target.kind?1.8:1});
     if(target.kind){if(target.kind==='core')this.finishRound(room,source.team);else if(target.kind==='neutral')target.respawn=JUNGLE_RESPAWN;this.rewardKill(room,target,owner);return}
-    target.deaths++;target.respawn=TANKS[target.type].respawn;if(source.team==='blue'||source.team==='red')room.score[source.team]++;const killer=owner??room.tanks.get(source.owner??source.id);if(killer)killer.kills++;if(killer&&!killer.bot&&killer.team!==target.team)this.rewardKill(room,target,killer);
+    target.deaths++;target.respawn=TANKS[target.type].respawn+BALANCE.progression.respawnPerDeath*target.deaths;if(source.team==='blue'||source.team==='red')room.score[source.team]++;const killer=owner??room.tanks.get(source.owner??source.id);if(killer)killer.kills++;if(killer&&!killer.bot&&killer.team!==target.team)this.rewardKill(room,target,killer);
   }
  }
  cast(room,t,index,aim=t.input){
@@ -481,7 +496,7 @@ export class Game{
     for(const key of ['fireCd','dashCd','dashTime','shieldTime','minorCd','minorSpeed','boost','rage','slow','pulseSlow','stun','armor','cloak','rangeFlash','scope','phase','overload'])t[key]=Math.max(0,t[key]-dt);t.guard=Math.max(0,(t.guard||0)-dt);if(t.guard===0)t.guardReduction=0;
     if(t.shieldTime===0&&!t.permanentShield)t.shield=0;t.skillCd=t.skillCd.map(cd=>Math.max(0,cd-dt));t.angle=i.angle;
     if(t.stun>0){t.vx=t.vy=0;t.dashTime=0;continue}
-    if(t.recall>0){if(i.x||i.y){t.recall=0;this.effect(room,'recall-cancel',t.x,t.y,t.team,.35)}else{t.recall=Math.max(0,t.recall-dt);if(t.recall===0){const p=spawn(room,t.team,t.radius);if(p){t.x=p.x;t.y=p.y;t.vx=t.vy=0;this.effect(room,'recall-arrive',t.x,t.y,t.team,.7)}}}}
+    if(t.recall>0){if(i.x||i.y){t.recall=0;this.effect(room,'recall-cancel',t.x,t.y,t.team,.35)}else{t.recall=Math.max(0,t.recall-dt);if(t.recall===0){const p=spawnInHealingZone(room,t.team,t.radius);if(p){t.x=p.x;t.y=p.y;t.vx=t.vy=0;this.effect(room,'recall-arrive',t.x,t.y,t.team,.7)}}}}
     if(i.recall&&t.recall<=0){t.recall=BALANCE.progression.recallChannel;t.recallTotal=BALANCE.progression.recallChannel;this.effect(room,'recall-start',t.x,t.y,t.team,.5)}
     if(i.minor)this.useMinorSkill(room,t);
     if(i.q)this.cast(room,t,0,i);if(i.e)this.cast(room,t,1,i);if(i.r)this.cast(room,t,2,i);
