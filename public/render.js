@@ -116,7 +116,11 @@ export function drawTank(c,t,own=false,portrait=false){
  c.fillStyle=grad(c,-r*.5,-r*.5,r*.4,r*.65,[[0,'#f3fcf6'],[.26,body],[1,base]]);circle(c,0,0,r*.54);
  strokeCircle(c,0,0,r*.35,'#152b37',2);c.fillStyle=team;circle(c,0,0,3.2);
  c.restore();
- if(!portrait){c.fillStyle='#08131cda';round(c,t.x-25,t.y-r-17,50,7,3);c.fillStyle=team;round(c,t.x-23,t.y-r-15,46*t.hp/t.maxHp,3,1);c.font='700 12px system-ui';c.textAlign='center';c.fillStyle='#e0eef5';c.shadowColor='#000';c.shadowBlur=3;c.fillText(t.name,t.x,t.y+r+17);c.shadowBlur=0}
+ if(!portrait){
+  c.fillStyle='#e0eef5';c.font='700 10px system-ui';c.textAlign='center';c.textBaseline='bottom';c.shadowColor='#000';c.shadowBlur=4;c.fillText('Lv '+(t.level||0),t.x,t.y-r-21);c.shadowBlur=0;
+  c.fillStyle='#08131cda';round(c,t.x-25,t.y-r-18,50,6,3);c.fillStyle=team;round(c,t.x-23,t.y-r-16,46*Math.max(0,t.hp/t.maxHp),2,1);
+  c.font='700 12px system-ui';c.textBaseline='alphabetic';c.fillStyle='#e0eef5';c.shadowColor='#000';c.shadowBlur=3;c.fillText(t.name,t.x,t.y+r+17);c.shadowBlur=0
+ }
 }
 export function portrait(canvas,type){const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);c.save();c.translate(canvas.width/2,canvas.height/2);c.scale(1.18,1.18);drawTank(c,{x:0,y:0,type,team:'blue',body:-.65,angle:-.65,hp:1,maxHp:1,radius:TANKS[type].radius},false,true);c.restore()}
 function structure(c,s,shielded){
