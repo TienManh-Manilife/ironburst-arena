@@ -90,7 +90,7 @@ export class Game{
   if(!Object.hasOwn(MODES,mode))throw Error('Invalid mode');
   let code;do{code=randomBytes(4).toString('hex').slice(0,6).toUpperCase()}while(this.rooms.has(code));
   const arena=arenaFor(mode),settings=normalizeRoomSettings(mode,botCount,difficulty);
-  const room={code,mode,...settings,arena,width:ARENAS[arena].width,height:ARENAS[arena].height,walls:ARENAS[arena].walls,clock:0,healingZones:Object.entries(ARENAS[arena].bases).map(([team,[x,y]])=>({team,x:x+(team==='blue'?-76:76),y,radius:BALANCE.progression.healZoneRadius})),structures:structuresFor(mode),minions:[],neutrals:neutralFor(mode),drones:[],decoys:[],shells:[],wave:0,waveTimer:0,tanks:new Map(),bullets:[],mines:[],effects:[],score:{blue:0,red:0},tick:0,ownerId:null,phase:'waiting',remaining:MODES[mode].duration,winner:null,round:0};
+  const room={code,mode,...settings,arena,width:ARENAS[arena].width,height:ARENAS[arena].height,walls:ARENAS[arena].walls,clock:0,healingZones:Object.entries(ARENAS[arena].bases).map(([team,[x,y]])=>({team,x:clamp(x+(team==='blue'?-76:76),BALANCE.progression.healZoneRadius+20,ARENAS[arena].width-BALANCE.progression.healZoneRadius-20),y:clamp(y,BALANCE.progression.healZoneRadius+20,ARENAS[arena].height-BALANCE.progression.healZoneRadius-20),radius:BALANCE.progression.healZoneRadius})),structures:structuresFor(mode),minions:[],neutrals:neutralFor(mode),drones:[],decoys:[],shells:[],wave:0,waveTimer:0,tanks:new Map(),bullets:[],mines:[],effects:[],score:{blue:0,red:0},tick:0,ownerId:null,phase:'waiting',remaining:MODES[mode].duration,winner:null,round:0};
   this.rooms.set(code,room);
   const types=Object.keys(TANKS);
   for(let i=0;i<room.botCount;i++)this.addTank(room,'BOT '+(i+1),types[i%types.length],teamMode(mode)?(i%2?'blue':'red'):'red',true);
@@ -553,7 +553,7 @@ export class Game{
  }
  useMinorSkill(room,t){
   const cfg=BALANCE.progression;
-  if(t.bot||t.hp<=0||t.stun>0||t.minorCd>0||insideZone(room,t.team,t.x,t.y))return false;
+  if(t.bot||t.hp<=0||t.stun>0||t.minorCd>0)return false;
   const skill=MINOR_SKILLS.has(t.minorSkill)?t.minorSkill:'heal';
   if(skill==='heal')t.hp=Math.min(t.maxHp,t.hp+cfg.minorHeal);
   else if(skill==='speed')t.minorSpeed=cfg.minorSpeedDuration;
