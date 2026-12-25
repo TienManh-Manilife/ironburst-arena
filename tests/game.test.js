@@ -518,3 +518,40 @@ test('damage hitboxes are 20% larger while snapshots and rendering radii stay un
  assert.equal(target.radius,visualRadius,'the authoritative visual radius must remain unchanged');
  assert.equal(g.snapshot(r,t.id).tanks.find(x=>x.id===target.id).radius,visualRadius,'snapshot radius must remain unchanged for rendering');
 });
+
+
+test('match progression starts fresh, rewards enemy minions and scales level stats',()=>{
+ const g=new Game(),a=g.join({mode:'solo',minorSkill:'shield'}),{room:r,t}=g.session(a.token);
+ assert.equal(t.gold,0);assert.equal(t.level,0);assert.equal(t.xp,0);assert.equal(t.minorSkill,'shield');
+ t.xp=t.xpToNext-8;const baseHp=TANKS[t.type].hp;const minion={id:'reward-minion',kind:'minion',team:'red',hp:1,maxHp:1,radius:10,x:800,y:400};
+ g.damage(r,minion,5,t);
+ assert.equal(t.gold,BALANCE.progression.rewards.minion.gold);assert.equal(t.level,1);assert.equal(t.maxHp,baseHp*1.05);assert.equal(t.hp,t.maxHp);
+ t.x=600;t.y=500;const enemy=g.addTank(r,'Enemy','bulwark','red');Object.assign(enemy,{x:800,y:500});const before=enemy.hp;
+ t.level=2;g.damage(r,enemy,10,t);assert.equal(enemy.hp,before-10*(1+2*BALANCE.progression.damagePerLevel));
+});
+
+test('universal minor skills heal, speed up, dash and retain a refreshable shield',()=>{
+ const g=new Game(),a=g.join({mode:'solo'}),{room:r,t}=g.session(a.token);t.x=650;t.y=500;
+ t.minorSkill='heal';t.hp-=40;assert.equal(g.useMinorSkill(r,t),true);assert.equal(t.hp,Math.min(t.maxHp,t.maxHp-10));assert.equal(t.minorCd,20);assert.equal(g.useMinorSkill(r,t),false);
+ t.minorCd=0;t.minorSkill='speed';assert.equal(g.useMinorSkill(r,t),true);assert.equal(t.minorSpeed,3);
+ t.minorCd=0;t.minorSkill='dash';t.angle=0;const x=t.x;assert.equal(g.useMinorSkill(r,t),true);assert.ok(t.x>x);
+ t.minorCd=0;t.minorSkill='shield';assert.equal(g.useMinorSkill(r,t),true);assert.equal(t.shield,30);g.step(.1);assert.equal(t.shield,30,'minor shield must not expire on the next tick');
+ t.minorCd=0;g.useMinorSkill(r,t);assert.equal(t.shield,30,'reusing the skill refreshes an unbroken shield to 30');
+ const enemy={id:'enemy-source',team:'red'};g.damage(r,t,40,enemy);assert.equal(t.shield,0);assert.equal(t.permanentShield,false);
+});
+
+test('recall channels for five seconds, teleports to spawn and cancels on movement or damage',()=>{
+ const g=new Game(),a=g.join({mode:'solo'}),{room:r,t}=g.session(a.token);const origin={x:t.x,y:t.y};
+ g.input(a.token,{recall:true});g.step();assert.ok(t.recall>0);g.input(a.token,{});
+ for(let i=0;i<152;i++)g.step();assert.equal(t.recall,0);assert.ok(Math.hypot(t.x-origin.x,t.y-origin.y)>1);
+ g.input(a.token,{recall:true});g.step();assert.ok(t.recall>0);g.input(a.token,{x:1});g.step();assert.equal(t.recall,0,'movement cancels channel');
+ g.input(a.token,{recall:true});g.step();assert.ok(t.recall>0);g.damage(r,t,1,{id:'enemy',team:'red'});assert.equal(t.recall,0,'taking damage cancels channel');
+});
+
+test('healing zones pulse at 20 HP/s for one second, then wait ten seconds and block outgoing damage',()=>{
+ const g=new Game(),a=g.join({mode:'solo'}),{room:r,t}=g.session(a.token),zone=r.healingZones.find(z=>z.team===t.team);
+ t.x=zone.x;t.y=zone.y;t.hp=t.maxHp-100;r.clock=1;g.updateHealing(r,1);assert.equal(t.hp,t.maxHp-80);
+ r.clock=2.1;g.updateHealing(r,1);assert.equal(t.hp,t.maxHp-80,'healing pulse ends after one second');
+ const enemy=g.addTank(r,'Enemy','bulwark','red');enemy.hp=enemy.maxHp;g.damage(r,enemy,20,t);assert.equal(enemy.hp,enemy.maxHp,'attacks from inside the healing zone are suppressed');
+ t.x=zone.x+zone.radius+30;g.damage(r,enemy,20,t);assert.equal(enemy.hp,enemy.maxHp-20,'attacks work after leaving the zone');
+});
