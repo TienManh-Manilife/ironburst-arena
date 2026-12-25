@@ -161,7 +161,7 @@ export class Game{
  fire(room,t,angle,options={}){
   if(room.bullets.length>=1000)return false;
   const tankSource=!t.kind;if(tankSource&&insideZone(room,t.team,t.x,t.y))return false;
-  const,basic=TANKS[t.type]?.basic??BALANCE.tankCommon.basic;
+  const basic=TANKS[t.type]?.basic??BALANCE.tankCommon.basic;
   const {damage=basic.damage,speed=basic.projectileSpeed,radius=basic.projectileRadius,life=1.1,kind='shell',slow=0,pulseSlow=0,stun=0,piercing=false}=options;
   const muzzle=t.radius+radius+BALANCE.global.muzzleOffset;
   const maxTravel=tankSource?Math.max(0,(options.range??(('speed'in options||'life'in options||'radius'in options)?tankRange(t.type,speed,life,radius):basic.range))-muzzle):(options.projectileTravel??speed*life);
@@ -530,6 +530,49 @@ export class Game{
     const b=room.score.blue/rules.blue,r=room.score.red/rules.red;this.finishRound(room,b===r?'draw':b>r?'blue':'red');
    }
   }
+ }
+ rewardKill(room,target,killer){
+  if(!killer||killer.bot||!['blue','red'].includes(killer.team))return;
+  const key=target.kind==='neutral'?'neutral':target.kind==='minion'?'minion':!target.kind?'player':null;
+  if(!key)return;
+  const reward=BALANCE.progression.rewards[key];
+  killer.gold+=reward.gold;
+  this.gainXp(killer,reward.xp);
+ }
+ gainXp(t,amount){
+  const cfg=BALANCE.progression;if(t.bot||t.level>=cfg.maxLevel)return;
+  t.xp+=amount;
+  while(t.level<cfg.maxLevel){
+   const required=cfg.xpBase+t.level*cfg.xpStep;
+   if(t.xp<required)break;
+   t.xp-=required;t.level++;
+   const oldMax=t.maxHp;t.maxHp=TANKS[t.type].hp*(1+t.level*cfg.hpPerLevel);
+   t.hp=Math.min(t.maxHp,t.hp+(t.maxHp-oldMax));
+  }
+  t.xpToNext=t.level>=cfg.maxLevel?0:cfg.xpBase+t.level*cfg.xpStep;
+ }
+ useMinorSkill(room,t){
+  const cfg=BALANCE.progression;
+  if(t.bot||t.hp<=0||t.stun>0||t.minorCd>0||insideZone(room,t.team,t.x,t.y))return false;
+  const skill=MINOR_SKILLS.has(t.minorSkill)?t.minorSkill:'heal';
+  if(skill==='heal')t.hp=Math.min(t.maxHp,t.hp+cfg.minorHeal);
+  else if(skill==='speed')t.minorSpeed=cfg.minorSpeedDuration;
+  else if(skill==='dash'){this.effect(room,'dash',t.x,t.y,t.team,.35);this.move(room,t,Math.cos(t.angle)*cfg.minorDashDistance,Math.sin(t.angle)*cfg.minorDashDistance);this.effect(room,'dash',t.x,t.y,t.team,.35)}
+  else if(skill==='shield'){t.shield=cfg.minorShield;t.shieldTime=0;this.effect(room,'shield',t.x,t.y,t.team,.5)}
+  t.minorCd=cfg.minorSkillCooldown;return true;
+ }
+ updateHealing(room,dt){
+  const cfg=BALANCE.progression;
+  const heal=unit=>{
+   if(unit.hp<=0||unit.hp>=unit.maxHp||!insideZone(room,unit.team,unit.x,unit.y))return;
+   if(room.clock>=(unit.healReadyAt||0)&&room.clock>=(unit.healUntil||0)){
+    unit.healUntil=room.clock+cfg.healZoneWindow;
+    unit.healReadyAt=room.clock+cfg.healZoneCooldown;
+   }
+   if(room.clock<=(unit.healUntil||0))unit.hp=Math.min(unit.maxHp,unit.hp+cfg.healZoneRate*dt);
+  };
+  for(const t of room.tanks.values())heal(t);
+  for(const m of room.minions)heal(m);
  }
  snapshot(room,viewerId=null){
   const viewer=viewerId?room.tanks.get(viewerId):null;
