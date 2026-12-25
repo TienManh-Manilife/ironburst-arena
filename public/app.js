@@ -86,7 +86,7 @@ function drawRooms(){
 async function refreshRooms(){try{const r=await fetch(apiUrl('/api/rooms'),{cache:'no-store'});if(!r.ok)throw Error();rooms=(await r.json()).rooms;drawRooms()}catch{$('rooms').replaceChildren(el('p','notice','Không kết nối được server.'))}}
 $('refreshRooms').onclick=refreshRooms;$('prevPage').onclick=()=>{page--;drawRooms()};$('nextPage').onclick=()=>{page++;drawRooms()};setInterval(()=>{if(activeTab==='lan'&&!session)refreshRooms()},3000);
 function clearInput(){keys.clear();pointer.fire=false;queued={q:false,e:false,r:false,recall:false,minor:false}}
-function clearSession(){resetAudio();session=null;stream?.close();stream=null;state=previous=null;clearInput();lastRoster=lastRound='';$('setup').hidden=true;$('settings').hidden=true;$('matchDetails').hidden=true;$('livePanel').hidden=true;showHome();setMenu(true);$('preview').hidden=false;$('roundOverlay').hidden=$('matchHud').hidden=$('death').hidden=true;$('roomTag').textContent='PREVIEW';$('arenaMode').textContent='COMBAT ARENA';updateSelection()}
+function clearSession(){resetAudio();session=null;stream?.close();stream=null;state=previous=null;clearInput();lastRoster=lastRound='';$('setup').hidden=true;$('settings').hidden=true;$('matchDetails').hidden=true;$('livePanel').hidden=true;$('goldHud').hidden=true;showHome();setMenu(true);$('preview').hidden=false;$('roundOverlay').hidden=$('matchHud').hidden=$('death').hidden=true;$('roomTag').textContent='PREVIEW';$('arenaMode').textContent='COMBAT ARENA';updateSelection()}
 async function leave(){const old=session;clearSession();if(old)try{await api('/api/leave',{},old.token)}catch{}notice('');if(activeTab==='lan')refreshRooms()}
 function buildLiveSkills(type,selectedMinor){
  const t=TANKS[type],node=$('liveSkills');node.replaceChildren();
@@ -107,7 +107,7 @@ async function enter(code){
   localStream.onmessage=e=>{if(session!==s)return;const next=JSON.parse(e.data);previous=state?.round===next.round?state:null;state=next;lastSnapshot=performance.now();setOnline(true,'Live · LAN');playEffects(next.effects,me());if(next.phase==='finished'){const key=next.code+':'+next.round;if(key!==lastRound){lastRound=key;roundSound(next.winner===me()?.team)}}};
   localStream.onerror=()=>{if(session===s){setOnline(false,'Reconnect…');notice('Mất kết nối, đang thử lại…')}};
   localStream.onopen=()=>{if(session===s)notice('')};
-  $('setup').hidden=true;$('settings').hidden=true;$('homeScreen').hidden=true;$('matchDetails').hidden=false;$('livePanel').hidden=false;setMenu(false);$('preview').hidden=true;$('matchHud').hidden=false;$('roomTag').textContent=s.code;$('liveRoom').textContent=s.code;
+  $('setup').hidden=true;$('settings').hidden=true;$('homeScreen').hidden=true;$('matchDetails').hidden=false;$('livePanel').hidden=false;$('goldHud').hidden=false;setMenu(false);$('preview').hidden=true;$('matchHud').hidden=false;$('roomTag').textContent=s.code;$('liveRoom').textContent=s.code;
   $('arenaMode').textContent=MODES[s.mode].name.toUpperCase();$('arenaName').textContent=ARENAS[arenaFor(s.mode)].name;buildLiveSkills(tankClass,minorSkill);$('pilotName').textContent=$('name').value||'Pilot';$('liveClass').textContent=TANKS[tankClass].role[0];$('structureInfo').hidden=s.mode!=='siege';
  }catch(e){notice(e.message)}finally{joining=false;$('deploy').disabled=$('join').disabled=false}
 }
