@@ -590,8 +590,7 @@ test('store purchases validate gold and apply authoritative combat upgrades',()=
 test('store defense and mobility upgrades are applied to damage and movement',()=>{
  const g=new Game(),a=g.join({mode:'pvp'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;g.startRound(r);t.gold=500;
  g.buyItem(a.token,'plating');g.buyItem(a.token,'boots');assert.equal(t.itemDamageReduction,.1);assert.equal(t.itemSpeedMultiplier,1.1);
- const enemyZone=r.healingZones.find(z=>z.team===enemy.team);enemy.x=enemyZone.x+enemyZone.radius+100;enemy.y=enemyZone.y;
- const hp=t.hp;g.damage(r,t,20,enemy);assert.equal(t.hp,hp-18);
+ const hp=t.hp;g.damage(r,t,20,{id:'attacker',team:enemy.team});assert.equal(t.hp,hp-18);
 });
 test('Mortar shell snapshots expose a persistent warning radius for skill telegraph',()=>{
  const g=new Game(),a=g.join({mode:'pvp',type:'mortar'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);g.startRound(r);r.walls=[];
