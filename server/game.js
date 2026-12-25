@@ -4,6 +4,9 @@ export {WIDTH,HEIGHT,TICK_RATE,MAX_PLAYERS};
 export const MATCH_RULES=MODES,WALLS=ARENAS.foundry.walls;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v)),num=(v,d=0)=>Number.isFinite(v)?v:d;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), angleTo=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
+// Damage collision radius is intentionally separate from the visual/movement radius.
+const hurtRadius=o=>Math.max(0,(o.radius||0)*1.2);
+const damageReach=(a,b,range)=>dist(a,b)<=range+Math.max(0,hurtRadius(b)-(b.radius||0));
 const opposite=team=>team==='blue'?'red':'blue', teamMode=m=>m==='pvp'||m==='siege';
 const neutral=(angle=0)=>({x:0,y:0,angle,fire:false,dash:false,q:false,e:false,r:false});
 const rectHit=(x,y,r,w)=>Math.hypot(x-clamp(x,w.x,w.x+w.w),y-clamp(y,w.y,w.y+w.h))<=r;
@@ -207,8 +210,8 @@ export class Game{
     else if(t.type==='sniper'){this.effect(room,'blink',t.x,t.y,team,.35);this.move(room,t,-Math.cos(t.angle)*skill.distance,-Math.sin(t.angle)*skill.distance);this.effect(room,'blink',t.x,t.y,team,.35)}
     else if(t.type==='summoner'){for(const d of room.drones)if(d.owner===t.id&&d.mode==='attack')d.overload=skill.duration;this.effect(room,'overload',t.x,t.y,team,.5)}
     else if(t.type==='trickster'){t.phase=skill.duration;this.effect(room,'phase',t.x,t.y,team,.5)}
-    else if(t.type==='sentinel'){this.effect(room,'shock',t.x,t.y,team,.5,{size:skill.radius});for(const o of enemiesOf(room,t))if(dist(t,o)<=skill.radius&&lineOfSight(room,t,o)){const a=Math.atan2(o.y-t.y,o.x-t.x);this.move(room,o,Math.cos(a)*skill.knockback,Math.sin(a)*skill.knockback);this.damage(room,o,skill.damage,t)}}
-    else if(t.type==='berserker'){this.effect(room,'shock',t.x,t.y,team,.5,{size:skill.radius});for(const o of enemiesOf(room,t))if(dist(t,o)<=skill.radius&&lineOfSight(room,t,o))this.damage(room,o,skill.damage,t,skill.slowDuration)}
+    else if(t.type==='sentinel'){this.effect(room,'shock',t.x,t.y,team,.5,{size:skill.radius});for(const o of enemiesOf(room,t))if(damageReach(t,o,skill.radius)&&lineOfSight(room,t,o)){const a=Math.atan2(o.y-t.y,o.x-t.x);this.move(room,o,Math.cos(a)*skill.knockback,Math.sin(a)*skill.knockback);this.damage(room,o,skill.damage,t)}}
+    else if(t.type==='berserker'){this.effect(room,'shock',t.x,t.y,team,.5,{size:skill.radius});for(const o of enemiesOf(room,t))if(damageReach(t,o,skill.radius)&&lineOfSight(room,t,o))this.damage(room,o,skill.damage,t,skill.slowDuration)}
     else if(t.type==='mortar'){this.effect(room,'dash',t.x,t.y,team,.35);this.move(room,t,-Math.cos(t.angle)*skill.distance,-Math.sin(t.angle)*skill.distance);this.effect(room,'dash',t.x,t.y,team,.35)}
     return true;
   }
@@ -232,7 +235,7 @@ export class Game{
         for(const target of enemiesOf(room,t)){
           if(hitIds.has(target.id)||target.hp<=0)continue;
           const sx=bx-ax,sy=by-ay,len2=sx*sx+sy*sy,u=len2?clamp(((target.x-ax)*sx+(target.y-ay)*sy)/len2,0,1):0;
-          if(Math.hypot(target.x-(ax+u*sx),target.y-(ay+u*sy))<=t.radius+target.radius){hitIds.add(target.id);this.damage(room,target,skill.damage,{id:t.id,owner:t.id,team:t.team,tankSource:true,originX,originY})}
+          if(Math.hypot(target.x-(ax+u*sx),target.y-(ay+u*sy))<=t.radius+hurtRadius(target)){hitIds.add(target.id);this.damage(room,target,skill.damage,{id:t.id,owner:t.id,team:t.team,tankSource:true,originX,originY})}
         }
       }
       t.cloak=skill.stealthDuration;
@@ -246,14 +249,14 @@ export class Game{
       const factor=Math.min(1,range/(Math.hypot(dx,dy)||1)),x=clamp(t.x+dx*factor,0,room.width),y=clamp(t.y+dy*factor,0,room.height);
       t.rangeFlash=SHOT_RANGE_FLASH;t.cloak=0;
       this.effect(room,'orbital',x,y,team,.65,{size:skill.radius});
-      for(const o of enemiesOf(room,t)){if(room.phase!=='playing')break;if(Math.hypot(o.x-x,o.y-y)<=skill.radius)this.damage(room,o,skill.damage,t)}
+      for(const o of enemiesOf(room,t)){if(room.phase!=='playing')break;if(damageReach({x,y},o,skill.radius))this.damage(room,o,skill.damage,t)}
     }
   }else if(t.type==='striker'){
     if(index===0){for(const a of skill.angles)this.fireSkill(room,t,t.angle+a,skill,'plasma');this.effect(room,'salvo',t.x,t.y,team,.38)}
     else{t.boost=skill.duration;this.effect(room,'boost',t.x,t.y,team,.8)}
   }else if(t.type==='bulwark'){
     if(index===0){t.shield=skill.shield;t.shieldTime=skill.duration;this.effect(room,'shield',t.x,t.y,team,.6)}
-    else{this.effect(room,'shock',t.x,t.y,team,.5,{size:skill.radius});for(const o of enemiesOf(room,t))if(dist(t,o)<skill.radius&&lineOfSight(room,t,o))this.damage(room,o,skill.damage,t,skill.slowDuration)}
+    else{this.effect(room,'shock',t.x,t.y,team,.5,{size:skill.radius});for(const o of enemiesOf(room,t))if(damageReach(t,o,skill.radius)&&lineOfSight(room,t,o))this.damage(room,o,skill.damage,t,skill.slowDuration)}
   }else if(t.type==='scout'){
     if(index===0){this.effect(room,'dash',t.x,t.y,team,.48);this.move(room,t,Math.cos(t.angle)*skill.distance,Math.sin(t.angle)*skill.distance);this.effect(room,'dash',t.x,t.y,team,.48)}
     else if(room.mines.length<skill.maxActive){room.mines.push({id:randomUUID(),owner:t.id,team,x:t.x,y:t.y,tankSource:true,originX:t.x,originY:t.y,life:skill.lifetime,arm:skill.armDelay,radius:skill.triggerRadius});this.effect(room,'mine',t.x,t.y,team,.4)}
@@ -283,7 +286,7 @@ export class Game{
         for(const target of enemiesOf(room,t)){
           if(hitIds.has(target.id)||target.hp<=0)continue;
           const sx=bx-ax,sy=by-ay,len2=sx*sx+sy*sy,u=len2?clamp(((target.x-ax)*sx+(target.y-ay)*sy)/len2,0,1):0;
-          if(Math.hypot(target.x-(ax+u*sx),target.y-(ay+u*sy))<=t.radius+target.radius){hitIds.add(target.id);this.damage(room,target,skill.damage,{id:t.id,owner:t.id,team:t.team,tankSource:true,originX,originY})}
+          if(Math.hypot(target.x-(ax+u*sx),target.y-(ay+u*sy))<=t.radius+hurtRadius(target)){hitIds.add(target.id);this.damage(room,target,skill.damage,{id:t.id,owner:t.id,team:t.team,tankSource:true,originX,originY})}
         }
       }
       this.effect(room,'dash',t.x,t.y,team,.35);
@@ -408,7 +411,8 @@ export class Game{
    const hit=target=>{
     if(target.team===shell.team||target.hp<=0)return;
     const dx=target.x-x,dy=target.y-y;
-    if(dx*dx+dy*dy<=rr&&lineOfSight(room,{x,y},target))this.damage(room,target,shell.damage,source,shell.slow);
+    const margin=Math.max(0,hurtRadius(target)-(target.radius||0)),reach=shell.radius+margin;
+    if(dx*dx+dy*dy<=reach*reach&&lineOfSight(room,{x,y},target))this.damage(room,target,shell.damage,source,shell.slow);
    };
    for(const target of room.tanks.values())hit(target);
    for(const target of room.minions)hit(target);
@@ -490,7 +494,7 @@ export class Game{
      // Avoid allocating a filtered hit-array for every projectile sub-step.
      for(const target of targets){
        if(target.team===b.team||target.hp<=0||b.hitIds?.has(target.id)||(b.team==='neutral'&&target.kind)||((b.kind==='minion'||b.kind==='tower')&&target.team==='neutral'))continue;
-       const rr=target.radius+b.radius,tx=target.x-b.x,ty=target.y-b.y;if(tx*tx+ty*ty>=rr*rr)continue;
+       const rr=hurtRadius(target)+b.radius,tx=target.x-b.x,ty=target.y-b.y;if(tx*tx+ty*ty>=rr*rr)continue;
        if(room.phase!=='playing')break;b.hitIds?.add(target.id);this.damage(room,target,b.damage,b,b.slow);
        if(!b.piercing){hit=true;break}
      }
@@ -500,8 +504,8 @@ export class Game{
    room.bullets=room.phase==='playing'?remaining:[];
    room.mines=room.mines.filter(m=>{
      m.life-=dt;m.arm-=dt;if(m.life<=0||room.phase!=='playing')return false;
-     const target=targets.find(t=>t.hp>0&&t.team!==m.team&&dist(t,m)<m.radius);
-     if(m.arm<=0&&target){const skill=BALANCE.tanks.scout.e;this.effect(room,'shock',m.x,m.y,m.team,.45,{size:skill.radius});for(const t of targets)if(t.team!==m.team&&dist(m,t)<skill.radius)this.damage(room,t,skill.damage,m,skill.slowDuration);return false}
+     const target=targets.find(t=>t.hp>0&&t.team!==m.team&&damageReach(m,t,m.radius));
+     if(m.arm<=0&&target){const skill=BALANCE.tanks.scout.e;this.effect(room,'shock',m.x,m.y,m.team,.45,{size:skill.radius});for(const t of targets)if(t.team!==m.team&&damageReach(m,t,skill.radius))this.damage(room,t,skill.damage,m,skill.slowDuration);return false}
      return true;
    });
    if(room.phase!=='playing')continue;
