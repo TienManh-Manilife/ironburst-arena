@@ -218,7 +218,7 @@ test('Siege spawns exactly five minions per team and lane, moves and respawns wa
 });
 test('neutral camps can be attacked and respawn without awarding tank elimination',()=>{
  const g=new Game(),s=g.join({mode:'siege',botCount:1}),{room:r,t}=g.session(s.token);
- const n=r.neutrals[0];assert.equal(r.neutrals.length,8);
+ const n=r.neutrals[0];assert.equal(r.neutrals.length,8);Object.assign(t,{x:1000,y:1000});
  g.damage(r,n,n.maxHp,t);assert.equal(n.hp,0);assert.equal(n.respawn,JUNGLE_RESPAWN);assert.equal(r.score.blue,0);
  n.respawn=.01;g.updateUnits(r,1/30);assert.equal(n.hp,n.maxHp);
 });
