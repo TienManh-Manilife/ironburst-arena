@@ -548,10 +548,14 @@ test('recall channels for five seconds, teleports to spawn and cancels on moveme
  g.input(a.token,{recall:true});g.step();assert.ok(t.recall>0);g.damage(r,t,1,{id:'enemy',team:'red'});assert.equal(t.recall,0,'taking damage cancels channel');
 });
 
-test('healing zones pulse at 20 HP/s for one second, then wait ten seconds and block outgoing damage',()=>{
+test('healing zones heal continuously to full with a ten-second cooldown from activation',()=>{
  const g=new Game(),a=g.join({mode:'solo'}),{room:r,t}=g.session(a.token),zone=r.healingZones.find(z=>z.team===t.team);
- t.x=zone.x;t.y=zone.y;t.hp=t.maxHp-50;r.clock=1;g.updateHealing(r,1);assert.equal(t.hp,t.maxHp-30);
- r.clock=2.1;g.updateHealing(r,1);assert.equal(t.hp,t.maxHp-30,'healing pulse ends after one second');
+ t.x=zone.x;t.y=zone.y;t.hp=t.maxHp-50;r.clock=1;g.updateHealing(r,1);assert.equal(t.hp,t.maxHp-30);assert.equal(t.healReadyAt,11);
+ r.clock=2;g.updateHealing(r,1);assert.equal(t.hp,t.maxHp-10,'healing continues after the first second');
+ r.clock=2.5;g.updateHealing(r,.5);assert.equal(t.hp,t.maxHp,'healing stops automatically at full HP');
+ t.hp=t.maxHp-10;r.clock=10.9;g.updateHealing(r,.1);assert.equal(t.hp,t.maxHp-10,'cooldown is measured from the initial activation');
+ r.clock=11;g.updateHealing(r,.5);assert.equal(t.hp,t.maxHp,'a new activation is allowed at ten seconds');
+ t.hp=t.maxHp;r.clock=22;const ready=t.healReadyAt;g.updateHealing(r,1);assert.equal(t.healReadyAt,ready,'full-health units do not activate or consume a healing cooldown');
  const enemy=g.addTank(r,'Enemy','bulwark','red');enemy.hp=enemy.maxHp;g.damage(r,enemy,20,t);assert.equal(enemy.hp,enemy.maxHp,'attacks from inside the healing zone are suppressed');
  t.x=zone.x+zone.radius+30;g.damage(r,enemy,20,t);assert.equal(enemy.hp,enemy.maxHp-20,'attacks work after leaving the zone');
 });
