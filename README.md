@@ -53,7 +53,7 @@ transformer: {
 ```
 
 - HP/damage are hit points; distances are map units; movement speed is units/second; cooldowns and status durations are seconds. Smaller cooldown = faster fire (shots/s = 1 / cooldown). The shared projectile speed factor multiplies nominal projectile speeds (default 0.6).
-- `radius` on a unit is the circular hitbox radius: area = π × radius². It also controls tank/structure collision and rendered size. `projectileRadius` controls the bullet collision radius. Skill `radius` controls AoE, not the tank hitbox.
+- `radius` on a unit is its base radius for rendering and physical movement/blocking. Damage reception uses a separate server-side radius of `radius × 1.2` for tanks, minions, neutral units, decoys and structures; the 20% increase does not resize sprites, health bars or movement collision. `projectileRadius` controls the projectile collision radius. Skill `radius` controls AoE.
 - Normal attack and projectile skill ranges are independently adjustable, measured from the tank center, and no longer depend on projectile speed. Projectile lifetime adjusts automatically to preserve configured travel. Neutral/tower/minion `range` controls target acquisition; `projectileTravel` controls travel from the muzzle.
 - `castRange: null` makes Transformer Q inherit its normal attack range. Set a number for a separate cast range. A 0.75 slow multiplier means 25% movement reduction.
 - Common defaults are inherited unless overridden by a tank. To adjust ALL tanks together, use `tankCommon.movementSpeedMultiplier`, `fireCooldownMultiplier`, or `hitboxRadiusMultiplier`. Keep speed, size, multipliers and ranges valid and positive; cooldowns should be positive.
@@ -150,7 +150,7 @@ All bots route around terrain with A* and target opposing objectives in Siege. B
 Each class has different armor, speed, firing cadence, collision radius and skill cooldowns. Values are provisional and require playtesting; they are not claimed to be perfectly balanced.
 
 - WASD / arrows: move; mouse: aim; left click / Space: fire; **right click / Q / E**: three class abilities; **Shift**: dash in movement direction.
-- The HUD shows health, shields, cooldowns, room code, scores, time, roster, Siege lane tower count, core HP and wave timer. Select a mode, tank and bot configuration in the overlay menu. Full-screen and mute are in the top bar. Audio starts after a user gesture in accordance with browser autoplay rules.
+- The Home screen is the first screen. It assigns a random pilot nickname on first visit and remembers edits locally; the player can change it at any time. Home buttons open match setup, tank selection, LAN rooms and settings. The HUD shows health, shields, cooldowns, room code, scores, time, roster, Siege lane tower count, core HP and wave timer. Full-screen and mute are in the top bar. Audio starts after a user gesture in accordance with browser autoplay rules.
 - Uses a fixed viewport with no page scrolling; the canvas fills the viewport without stretching world geometry. Desktop keyboard and mouse are the intended controls.
 
 ## Development without Docker
