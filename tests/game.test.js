@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Game,normalizeInput} from '../server/game.js';
-import {createServer} from '../server/index.js';
+import {createServer,snapshotPayload} from '../server/index.js';
 
 test('normalizes diagonal input and untrusted fields',()=>{
  const i=normalizeInput({x:99,y:99,fire:'true',angle:NaN});
@@ -486,4 +486,21 @@ test('Mortar Heavy Shell and Target Marker land at the aimed point with AoE dama
  for(let i=0;i<Math.ceil(BALANCE.tanks.mortar.e.flightTime*30)+1;i++)g.step(1/30);
  assert.equal(enemy.hp,enemy.maxHp-BALANCE.tanks.mortar.e.damage);assert.ok(enemy.slow>0);
  t.skillCd[2]=0;const before=t.x;assert.equal(g.cast(r,t,2),true);assert.ok(t.x<before);
+});
+
+
+test('SSE snapshot payload is serialized once per room and team while preserving Trickster visibility',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'striker'}),b=g.join({code:a.code,type:'trickster'}),c=g.join({code:a.code,type:'bulwark'});
+ const room=g.session(a.token).room,blue=g.session(a.token).t,red=g.session(b.token).t,blueMate=g.session(c.token).t;
+ assert.equal(blue.team,blueMate.team);assert.notEqual(blue.team,red.team);
+ red.cloak=3;
+ const calls=[],wrapped={snapshot(r,id){calls.push(id);return g.snapshot(r,id)}},cache=new Map();
+ const bluePayload=snapshotPayload(wrapped,room,blue.id,cache);
+ const blueMatePayload=snapshotPayload(wrapped,room,blueMate.id,cache);
+ const redPayload=snapshotPayload(wrapped,room,red.id,cache);
+ assert.equal(bluePayload,blueMatePayload);
+ assert.equal(calls.length,2);
+ const blueView=JSON.parse(bluePayload),redView=JSON.parse(redPayload);
+ assert.ok(!blueView.tanks.some(t=>t.id===red.id));
+ assert.ok(redView.tanks.some(t=>t.id===red.id));
 });
