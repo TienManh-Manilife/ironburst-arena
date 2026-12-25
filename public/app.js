@@ -13,7 +13,7 @@ const icons={solo:'◎',pve:'◆',pvp:'✦',siege:'⬢'};
 const playerNames=['SteelFox','NeonViper','IronNova','ShadowByte','RogueComet','FrostRider','PixelWolf','StormPilot','EchoBlade','TurboHawk','CrimsonBolt','LunarTank','NovaRanger','PhantomGear','BlitzCore'];
 const randomPlayerName=()=>playerNames[Math.floor(Math.random()*playerNames.length)]+'-'+String(Math.floor(10+Math.random()*90));
 const nameInput=$('name');
-try{minorSkill=localStorage.getItem('ironburst.minorSkill')||'heal'}catch{}
+try{const saved=localStorage.getItem('ironburst.minorSkill');if(['heal','speed','dash','shield'].includes(saved))minorSkill=saved}catch{}
 try{nameInput.value=localStorage.getItem('ironburst.playerName')||randomPlayerName();localStorage.setItem('ironburst.playerName',nameInput.value)}catch{nameInput.value=randomPlayerName()}
 nameInput.addEventListener('input',()=>{try{localStorage.setItem('ironburst.playerName',nameInput.value)}catch{}});
 
