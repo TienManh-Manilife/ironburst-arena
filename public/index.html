@@ -18,7 +18,7 @@
     </div>
   </div>
   <div class="controlbar">
-    <span><kbd>W A S D</kbd> Di chuyển</span><span><kbd>Chuột</kbd> Ngắm / bắn</span><span><kbd>Chuột phải</kbd><kbd>E</kbd><kbd>Q</kbd> Kỹ năng</span><span><kbd>Shift</kbd> Lướt</span>
+    <span><kbd>W A S D</kbd> Di chuyển</span><span><kbd>Chuột</kbd> Ngắm / bắn</span><span><kbd>Chuột phải</kbd><kbd>E</kbd><kbd>Q</kbd> Kỹ năng</span><span><kbd>Shift</kbd> Lướt</span><span><kbd>F</kbd> Biến về căn cứ</span><span><kbd>C</kbd> Kỹ năng phụ</span>
     
   </div>
  </section>
@@ -43,7 +43,7 @@
     <input type="range" id="botCount" min="1" max="10" value="3" aria-label="Số bot">
     <label>ĐỘ THÔNG MINH BOT</label><div class="segmented" id="difficulty"><button data-difficulty="easy">Dễ</button><button data-difficulty="normal" class="active">Vừa</button><button data-difficulty="hard">Khó</button><button data-difficulty="master" class="master-difficulty">Pháp sư Trung Hoa</button></div>
   </div>
-  <div class="tab-pane" id="tab-tank" hidden><label>CHỌN XE TĂNG</label><div id="tankGrid" class="tank-grid"></div><div id="tankDetail" class="tank-detail"></div></div>
+  <div class="tab-pane" id="tab-tank" hidden><label>CHỌN XE TĂNG</label><div id="tankGrid" class="tank-grid"></div><div id="tankDetail" class="tank-detail"></div><label for="minorSkill">KỸ NĂNG PHỤ (ĐỘC LẬP VỚI XE TĂNG)</label><select id="minorSkill"><option value="heal">Hồi 30 HP · CD 20s</option><option value="speed">Tăng tốc 20% · 3s · CD 20s</option><option value="dash">Lướt 100 đơn vị · CD 20s</option><option value="shield">Khiên 30 HP · CD 20s</option></select></div>
   <div class="tab-pane" id="tab-lan" hidden>
     <div class="lan-guide"><strong>Cùng mạng LAN</strong><p>Truy cập địa chỉ IP của máy chủ, chọn phòng hoặc nhập mã phòng.</p><span id="hostAddress"></span></div>
     <div class="list-heading"><label>PHÒNG ĐANG MỞ</label><button id="refreshRooms" class="compact">↻</button></div>
@@ -69,7 +69,7 @@
  <aside class="panel live-panel" id="livePanel" hidden>
     <div class="panel-title"><div><small>ACTIVE PILOT</small><h2 id="pilotName">Pilot</h2></div><span class="pilot-mark" id="liveClass">✦</span></div>
     <div class="health"><span id="hpText">100 HP</span><div class="health-track"><b id="hpFill"></b></div><span id="shieldText">0 khiên</span></div>
-    <div id="liveSkills" class="live-skills"></div>
+    <div class="battle-info progression-info"><div><small>CẤP ĐỘ</small><strong id="levelText">Lv 0</strong></div><div><small>VÀNG TRONG TRẬN</small><strong id="goldText">0</strong></div><div><small>KINH NGHIỆM</small><strong id="xpText">0 / 100 XP</strong></div></div><div class="xp-track"><b id="xpFill"></b></div><div id="liveSkills" class="live-skills"></div>
     <div id="liveNotice" class="notice" aria-live="polite"></div>
  </aside>
 </main>
