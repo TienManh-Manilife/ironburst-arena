@@ -41,7 +41,7 @@ export function createServer(){
       }
       res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
       res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
-      if(req.method==='GET'&&url.pathname==='/health')return json(res,200,{ok:true,rooms:game.rooms.size,version:'0.6.1'});
+      if(req.method==='GET'&&url.pathname==='/health')return json(res,200,{ok:true,rooms:game.rooms.size,version:'0.7.0'});
       if(req.method==='GET'&&url.pathname==='/api/rooms')return json(res,200,{rooms:game.roomsList()});
       if(req.method==='GET'&&Object.hasOwn(assets,url.pathname)){const [file,mime]=assets[url.pathname];res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-cache'});return res.end(await readFile(new URL(file,PUBLIC)))}
       if(req.method==='POST'&&url.pathname==='/api/join'){

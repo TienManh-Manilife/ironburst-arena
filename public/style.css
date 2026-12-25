@@ -56,3 +56,6 @@ body{display:block}
 #homeScreen #name{font-size:15px;padding:11px 12px}
 .menu-content:has(#homeScreen:not([hidden])){align-items:center}
 @media(max-width:600px){.home-panel{width:100%}.home-actions{gap:7px}.home-action{min-height:60px;padding:8px}.home-action b{font-size:11px}.home-action small{font-size:9px}}
+
+/* Match progression, universal skills and safe healing-zone HUD */
+#minorSkill{background:#0d1824;border:1px solid #344c60;color:var(--ink);border-radius:6px;padding:8px;width:100%;font-size:12px}.progression-info{grid-template-columns:repeat(3,minmax(0,1fr));margin:2px 0}.progression-info strong{font-size:12px!important}.xp-track{height:5px;background:#0b1520;border:1px solid #344c60;border-radius:4px;overflow:hidden}.xp-track b{display:block;height:100%;width:0;background:linear-gradient(90deg,#78c9f0,#c5f78b);transition:width .12s}.live-skills{grid-template-columns:repeat(3,minmax(0,1fr))!important}#livePanel .live-skills{grid-template-columns:repeat(3,minmax(0,1fr))!important}#livePanel .skill-button{min-width:0}#livePanel .skill-button strong{font-size:9px}
