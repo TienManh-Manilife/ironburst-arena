@@ -580,18 +580,19 @@ test('healing zones heal continuously to full with a ten-second cooldown from ac
 });
 
 
-test('store purchases validate gold and apply authoritative combat upgrades',()=>{
- const g=new Game(),a=g.join({mode:'solo'}),{room:r,t}=g.session(a.token);g.startRound(r);t.gold=250;
- assert.equal(g.buyItem(a.token,'edge').gold,150);assert.equal(t.itemDamageMultiplier,1.12);assert.ok(t.items.includes('edge'));
- assert.throws(()=>g.buyItem(a.token,'edge'),/đã sở hữu/);
- assert.equal(g.buyItem(a.token,'reactor').gold,30);assert.equal(t.maxHp,TANKS[t.type].hp+25);
- assert.throws(()=>g.buyItem(a.token,'plating'),/Không đủ vàng/);
- t.gold=500;g.buyItem(a.token,'plating');g.finishRound(r,'blue');g.rematch(a.token);assert.deepEqual(t.items,[]);assert.equal(t.itemDamageMultiplier,1);assert.equal(t.itemDamageReduction,0);assert.equal(t.itemSpeedMultiplier,1);assert.equal(t.gold,0);
+test('store upgrades stack to 15 levels, charge per purchase and reset on rematch',()=>{
+ const g=new Game(),a=g.join({mode:'solo'}),{room:r,t}=g.session(a.token);g.startRound(r);t.gold=10000;
+ assert.equal(g.buyItem(a.token,'edge').gold,9900);assert.equal(t.itemDamageMultiplier,1.02);assert.equal(t.itemLevels.edge,1);
+ for(let i=1;i<15;i++)g.buyItem(a.token,'edge');assert.ok(Math.abs(t.itemDamageMultiplier-1.30)<1e-9);assert.equal(t.itemLevels.edge,15);
+ assert.throws(()=>g.buyItem(a.token,'edge'),/cấp tối đa/);
+ assert.equal(g.buyItem(a.token,'reactor').gold,8380);assert.equal(t.maxHp,TANKS[t.type].hp+10);
+ assert.equal(t.itemLevels.reactor,1);assert.deepEqual(g.snapshot(r,t.id).tanks.find(x=>x.id===t.id).itemLevels,t.itemLevels);
+ g.finishRound(r,'blue');g.rematch(a.token);assert.deepEqual(t.items,[]);assert.deepEqual(t.itemLevels,{edge:0,plating:0,boots:0,reactor:0});assert.equal(t.itemDamageMultiplier,1);assert.equal(t.itemDamageReduction,0);assert.equal(t.itemSpeedMultiplier,1);assert.equal(t.gold,0);
 });
-test('store defense and mobility upgrades are applied to damage and movement',()=>{
+test('store defense and mobility upgrades apply 2 percent per level',()=>{
  const g=new Game(),a=g.join({mode:'pvp'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;g.startRound(r);t.gold=500;
- g.buyItem(a.token,'plating');g.buyItem(a.token,'boots');assert.equal(t.itemDamageReduction,.1);assert.equal(t.itemSpeedMultiplier,1.1);
- const hp=t.hp;g.damage(r,t,20,{id:'attacker',team:enemy.team});assert.equal(t.hp,hp-18);
+ g.buyItem(a.token,'plating');g.buyItem(a.token,'plating');g.buyItem(a.token,'boots');assert.equal(t.itemDamageReduction,.04);assert.equal(t.itemSpeedMultiplier,1.02);
+ const hp=t.hp;g.damage(r,t,20,{id:'attacker',team:enemy.team});assert.equal(t.hp,hp-19.2);
 });
 test('Mortar shell snapshots expose a persistent warning radius for skill telegraph',()=>{
  const g=new Game(),a=g.join({mode:'pvp',type:'mortar'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);g.startRound(r);r.walls=[];
