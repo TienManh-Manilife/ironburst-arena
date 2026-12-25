@@ -578,3 +578,22 @@ test('healing zones heal continuously to full with a ten-second cooldown from ac
  const enemy=g.addTank(r,'Enemy','bulwark','red');enemy.hp=enemy.maxHp;g.damage(r,enemy,20,t);assert.equal(enemy.hp,enemy.maxHp,'attacks from inside the healing zone are suppressed');
  t.x=zone.x+zone.radius+30;g.damage(r,enemy,20,t);assert.equal(enemy.hp,enemy.maxHp-20,'attacks work after leaving the zone');
 });
+
+
+test('store purchases validate gold and apply authoritative combat upgrades',()=>{
+ const g=new Game(),a=g.join({mode:'solo'}),{room:r,t}=g.session(a.token);g.startRound(r);t.gold=250;
+ assert.equal(g.buyItem(a.token,'edge').gold,150);assert.equal(t.itemDamageMultiplier,1.12);assert.ok(t.items.includes('edge'));
+ assert.throws(()=>g.buyItem(a.token,'edge'),/đã sở hữu/);
+ assert.equal(g.buyItem(a.token,'reactor').gold,30);assert.equal(t.maxHp,TANKS[t.type].hp+25);
+ assert.throws(()=>g.buyItem(a.token,'plating'),/Không đủ vàng/);
+ t.gold=500;g.buyItem(a.token,'plating');g.finishRound(r,'blue');g.rematch(a.token);assert.deepEqual(t.items,[]);assert.equal(t.itemDamageMultiplier,1);assert.equal(t.itemDamageReduction,0);assert.equal(t.itemSpeedMultiplier,1);assert.equal(t.gold,0);
+});
+test('store defense and mobility upgrades are applied to damage and movement',()=>{
+ const g=new Game(),a=g.join({mode:'pvp'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;g.startRound(r);t.gold=500;
+ g.buyItem(a.token,'plating');g.buyItem(a.token,'boots');assert.equal(t.itemDamageReduction,.1);assert.equal(t.itemSpeedMultiplier,1.1);
+ const hp=t.hp;g.damage(r,t,20,{id:'attacker',team:enemy.team});assert.equal(t.hp,hp-18);
+});
+test('Mortar shell snapshots expose a persistent warning radius for skill telegraph',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'mortar'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token);g.startRound(r);r.walls=[];
+ assert.equal(g.cast(r,t,0,{aimX:t.x+100,aimY:t.y}),true);const shell=g.snapshot(r,t.id).shells[0];assert.ok(shell.radius>0);assert.ok(shell.life>0);assert.ok(shell.total>0);
+});

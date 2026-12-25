@@ -96,7 +96,8 @@ function buildLiveSkills(type,selectedMinor){
  for(const [i,s]of t.skills.entries())add('skill'+i,s.icon,['Q','E','RMB'][i]+' · '+s.name,()=>{queued[['q','e','r'][i]]=true});
  add('skillDash','➜','Shift · Dash',()=>{keys.add('ShiftLeft');setTimeout(()=>keys.delete('ShiftLeft'),120)});
  add('skillRecall','⌂','F · Biến về căn cứ',()=>{queued.recall=true});
- add('skillMinor','✚','C · '+({heal:'Hồi 30 HP',speed:'Tăng tốc 20%',dash:'Lướt 100',shield:'Khiên 30 HP'}[selectedMinor]||'Kỹ năng phụ'),()=>{queued.minor=true});
+ add('skillShop','🛒','Cửa hàng trang bị',()=>{$('shopPanel').hidden=!$('shopPanel').hidden});
+ add('skillMinor','✚','R · '+({heal:'Hồi 30 HP',speed:'Tăng tốc 20%',dash:'Lướt 100',shield:'Khiên 30 HP'}[selectedMinor]||'Kỹ năng phụ'),()=>{queued.minor=true});
 }
 async function enter(code){
  if(joining)return;joining=true;enableAudio();uiSound();$('deploy').disabled=$('join').disabled=true;notice('');
@@ -114,8 +115,11 @@ async function enter(code){
 $('deploy').onclick=()=>enter();$('join').onclick=()=>{const code=$('code').value.trim().toUpperCase();if(/^[A-F0-9]{6}$/.test(code))enter(code);else notice('Mã phòng phải có 6 ký tự.')};
 $('rematch').onclick=async()=>{if(!session)return;try{await api('/api/rematch',{},session.token);clearInput();notice('')}catch(e){notice(e.message)}};
 $('menuLeave').onclick=leave;
+ const shopCatalog=[['edge','Plasma Edge',100,'+12% sát thương'],['plating','Aegis Plating',100,'Giảm 10% sát thương nhận vào'],['boots','Vector Boots',80,'+10% tốc độ di chuyển'],['reactor','Core Reactor',120,'+25 HP tối đa và hiện tại']];
+ $('shopList').replaceChildren(...shopCatalog.map(([id,name,cost,desc])=>{const row=el('div','shop-item');const info=el('div');info.append(el('strong','',name),el('small','',desc+' · '+cost+' vàng'));const buy=el('button','compact','MUA');buy.onclick=async()=>{try{await api('/api/shop/buy',{itemId:id},session?.token);notice('Đã mua '+name+'.')}catch(e){notice(e.message)}};row.append(info,buy);return row}));
+ $('shopClose').onclick=()=>{$('shopPanel').hidden=true};
 $('menuCopy').onclick=async()=>{if(!session)return;try{await navigator.clipboard.writeText(session.code);notice('Đã sao chép mã phòng.')}catch{notice('Mã phòng: '+session.code)}};
-window.addEventListener('keydown',e=>{if(!session||menuOpen||e.target.matches('input,textarea'))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space','KeyQ','KeyE','KeyF','KeyC'].includes(e.code)){e.preventDefault();if(!e.repeat){if(e.code==='KeyQ'||e.code==='KeyE')queued[e.code==='KeyQ'?'q':'e']=true;if(e.code==='KeyF')queued.recall=true;if(e.code==='KeyC')queued.minor=true}keys.add(e.code)}});
+window.addEventListener('keydown',e=>{if(!session||menuOpen||e.target.matches('input,textarea'))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space','KeyQ','KeyE','KeyF','KeyR'].includes(e.code)){e.preventDefault();if(!e.repeat){if(e.code==='KeyQ'||e.code==='KeyE')queued[e.code==='KeyQ'?'q':'e']=true;if(e.code==='KeyF')queued.recall=true;if(e.code==='KeyR')queued.minor=true}keys.add(e.code)}});
 window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearInput);
 canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)*viewWidth/r.width;pointer.y=(e.clientY-r.top)*viewHeight/r.height});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -131,7 +135,7 @@ function updateSkill(node,cd){
 }
 function updateLive(t){
  const time=Math.max(0,Math.ceil(state.remaining));$('time').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+String(time%60).padStart(2,'0');$('objective').textContent=state.mode==='siege'?'PHÁ CĂN CỨ':state.rules.blue===state.rules.red?'MỤC TIÊU '+state.rules.blue:'MỤC TIÊU '+state.rules.blue+'/'+state.rules.red;
- $('blueScore').textContent=state.score.blue;$('redScore').textContent=state.score.red;$('goldText').textContent=String(t.gold||0);
+ $('blueScore').textContent=state.score.blue;$('redScore').textContent=state.score.red;$('goldText').textContent=String(t.gold||0);$('shopGold').textContent=String(t.gold||0);$('shopItems').textContent=(t.items||[]).length?('Đã mua: '+t.items.join(', ')):'Chưa có trang bị';
  updateSkill($('skill0'),t.skillCd[0]);updateSkill($('skill1'),t.skillCd[1]);updateSkill($('skill2'),t.skillCd[2]);updateSkill($('skillDash'),t.dashCd);updateSkill($('skillRecall'),t.recall);updateSkill($('skillMinor'),t.minorCd);
 
  $('skillRecall').title='F · Biến về căn cứ'+(t.recall>0?' · '+t.recall.toFixed(1)+'s':' · Sẵn sàng');
