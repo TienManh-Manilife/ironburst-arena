@@ -565,11 +565,15 @@ export class Game{
   const cfg=BALANCE.progression;
   const heal=unit=>{
    if(unit.hp<=0||unit.hp>=unit.maxHp||!insideZone(room,unit.team,unit.x,unit.y))return;
-   if(room.clock>=(unit.healReadyAt||0)&&room.clock>=(unit.healUntil||0)){
-    unit.healUntil=room.clock+cfg.healZoneWindow;
+   // Cooldown starts on the first frame of a healing activation, not after healing completes.
+   // Once activated, healing continues while the unit remains in-zone until HP is full.
+   if(!unit.healActive){
+    if(room.clock<(unit.healReadyAt||0))return;
+    unit.healActive=true;
     unit.healReadyAt=room.clock+cfg.healZoneCooldown;
    }
-   if(room.clock<=(unit.healUntil||0))unit.hp=Math.min(unit.maxHp,unit.hp+cfg.healZoneRate*dt);
+   unit.hp=Math.min(unit.maxHp,unit.hp+cfg.healZoneRate*dt);
+   if(unit.hp>=unit.maxHp)unit.healActive=false;
   };
   for(const t of room.tanks.values())heal(t);
   for(const m of room.minions)heal(m);
