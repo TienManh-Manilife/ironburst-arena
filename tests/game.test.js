@@ -586,6 +586,7 @@ test('store purchases validate gold and apply authoritative combat upgrades',()=
  assert.throws(()=>g.buyItem(a.token,'edge'),/đã sở hữu/);
  assert.equal(g.buyItem(a.token,'reactor').gold,30);assert.equal(t.maxHp,TANKS[t.type].hp+25);
  assert.throws(()=>g.buyItem(a.token,'plating'),/Không đủ vàng/);
+ t.gold=500;g.buyItem(a.token,'plating');g.finishRound(r,'blue');g.rematch(a.token);assert.deepEqual(t.items,[]);assert.equal(t.itemDamageMultiplier,1);assert.equal(t.itemDamageReduction,0);assert.equal(t.itemSpeedMultiplier,1);assert.equal(t.gold,0);
 });
 test('store defense and mobility upgrades are applied to damage and movement',()=>{
  const g=new Game(),a=g.join({mode:'pvp'}),b=g.join({code:a.code}),{room:r,t}=g.session(a.token),enemy=g.session(b.token).t;g.startRound(r);t.gold=500;
