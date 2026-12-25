@@ -108,7 +108,7 @@ async function enter(code){
   localStream.onerror=()=>{if(session===s){setOnline(false,'Reconnect…');notice('Mất kết nối, đang thử lại…')}};
   localStream.onopen=()=>{if(session===s)notice('')};
   $('setup').hidden=true;$('settings').hidden=true;$('homeScreen').hidden=true;$('matchDetails').hidden=false;$('livePanel').hidden=false;$('goldHud').hidden=false;setMenu(false);$('preview').hidden=true;$('matchHud').hidden=false;$('roomTag').textContent=s.code;$('liveRoom').textContent=s.code;
-  $('arenaMode').textContent=MODES[s.mode].name.toUpperCase();$('arenaName').textContent=ARENAS[arenaFor(s.mode)].name;buildLiveSkills(tankClass,minorSkill);$('pilotName').textContent=$('name').value||'Pilot';$('liveClass').textContent=TANKS[tankClass].role[0];$('structureInfo').hidden=s.mode!=='siege';
+  $('arenaMode').textContent=MODES[s.mode].name.toUpperCase();$('arenaName').textContent=ARENAS[arenaFor(s.mode)].name;buildLiveSkills(tankClass,minorSkill);$('structureInfo').hidden=s.mode!=='siege';
  }catch(e){notice(e.message)}finally{joining=false;$('deploy').disabled=$('join').disabled=false}
 }
 $('deploy').onclick=()=>enter();$('join').onclick=()=>{const code=$('code').value.trim().toUpperCase();if(/^[A-F0-9]{6}$/.test(code))enter(code);else notice('Mã phòng phải có 6 ký tự.')};
