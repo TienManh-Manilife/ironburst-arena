@@ -99,7 +99,7 @@ export class Game{
  addTank(room,name,type,team,bot=false){
   if(!Object.hasOwn(TANKS,type))type='striker';
   const def=TANKS[type],position=spawn(room,team,def.radius);if(!position)throw Error('No free spawn position');
-  const t={id:randomUUID(),name:safeName(name),type,team,bot,...position,hp:def.hp,maxHp:def.hp,radius:def.radius,minorSkill:'heal',minorCd:0,minorSpeed:0,shield:0,gold:0,xp:0,level:0,xpToNext:BALANCE.progression.xpBase,recall:0,recallTotal:0,healReadyAt:0,healUntil:0,angle:team==='blue'?0:Math.PI,body:team==='blue'?0:Math.PI,
+  const t={id:randomUUID(),name:safeName(name),type,team,bot,...position,hp:def.hp,maxHp:def.hp,radius:def.radius,minorSkill:'heal',minorCd:0,minorSpeed:0,permanentShield:false,shield:0,gold:0,xp:0,level:0,xpToNext:BALANCE.progression.xpBase,recall:0,recallTotal:0,healReadyAt:0,healUntil:0,angle:team==='blue'?0:Math.PI,body:team==='blue'?0:Math.PI,
    kills:0,deaths:0,fireCd:0,dashCd:0,dashTime:0,skillCd:[0,0,0],shield:0,shieldTime:0,guard:0,guardReduction:0,boost:0,rage:0,slow:0,pulseSlow:0,stun:0,armor:0,cloak:0,rangeFlash:0,scope:0,phase:0,overload:0,respawn:0,input:neutral(),lastInput:Date.now(),lastSeen:Date.now(),botTurn:0,botThink:0,path:[],pathIndex:0,pathTimer:0,pathTarget:null,skillThink:[0,0,0],botIntent:neutral(),vx:0,vy:0};
   room.tanks.set(t.id,t);return t;
  }
@@ -126,7 +126,7 @@ export class Game{
  roomsList(){return [...this.rooms.values()].filter(r=>r.mode!=='solo'&&this.humans(r).length<MAX_PLAYERS).map(r=>({code:r.code,mode:r.mode,humans:this.humans(r).length,maxPlayers:MAX_PLAYERS,botCount:r.botCount,difficulty:r.difficulty,phase:r.phase}));}
  resetTank(room,t){
    const position=spawn(room,t.team,t.radius);if(position)Object.assign(t,position);
-   Object.assign(t,{hp:position?t.maxHp:0,respawn:position?0:1,recall:0,recallTotal:0,minorCd:0,minorSpeed:0,shield:0,shieldTime:0,healUntil:0,angle:t.team==='blue'?0:Math.PI,body:t.team==='blue'?0:Math.PI,fireCd:BALANCE.global.respawnFireDelay,dashCd:0,dashTime:0,skillCd:[0,0,0],shield:0,shieldTime:0,guard:0,guardReduction:0,boost:0,rage:0,slow:0,pulseSlow:0,stun:0,armor:0,cloak:0,rangeFlash:0,scope:0,phase:0,overload:0,input:neutral(),botTurn:0,botThink:0,path:[],pathIndex:0,pathTimer:0,pathTarget:null,skillThink:[0,0,0],botIntent:neutral(),vx:0,vy:0});
+   Object.assign(t,{hp:position?t.maxHp:0,respawn:position?0:1,recall:0,recallTotal:0,minorCd:0,minorSpeed:0,permanentShield:false,shield:0,shieldTime:0,healUntil:0,angle:t.team==='blue'?0:Math.PI,body:t.team==='blue'?0:Math.PI,fireCd:BALANCE.global.respawnFireDelay,dashCd:0,dashTime:0,skillCd:[0,0,0],shield:0,shieldTime:0,guard:0,guardReduction:0,boost:0,rage:0,slow:0,pulseSlow:0,stun:0,armor:0,cloak:0,rangeFlash:0,scope:0,phase:0,overload:0,input:neutral(),botTurn:0,botThink:0,path:[],pathIndex:0,pathTimer:0,pathTarget:null,skillThink:[0,0,0],botIntent:neutral(),vx:0,vy:0});
  }
  startRound(room){
   Object.assign(room,{phase:'playing',remaining:MODES[room.mode].duration,winner:null,score:{blue:0,red:0},bullets:[],mines:[],effects:[],structures:structuresFor(room.mode),minions:[],neutrals:neutralFor(room.mode),drones:[],decoys:[],shells:[],wave:0,waveTimer:0});room.round++;
@@ -156,7 +156,7 @@ export class Game{
    return true;
   };
   for(let k=0;k<n;k++){const x=t.x+stepX,y=t.y+stepY;if(allow(x,t.y))t.x=x;if(allow(t.x,y))t.y=y}
-  return Math.hypot(t.x-x0,t.y-y0);
+  const moved=Math.hypot(t.x-x0,t.y-y0);if(moved>0&&t.recall>0){t.recall=0;this.effect(room,'recall-cancel',t.x,t.y,t.team,.35)}return moved;
  }
  fire(room,t,angle,options={}){
   if(room.bullets.length>=1000)return false;
@@ -191,7 +191,7 @@ export class Game{
   }
   if(owner&&!owner.bot&&source.team===owner.team)amount*=1+owner.level*BALANCE.progression.damagePerLevel;
   let multiplier=!target.kind&&target.armor>0?BALANCE.tanks.bulwark.rmb.damageMultiplier:1;if(!target.kind&&target.guard>0)multiplier*=1-(target.guardReduction||0);let value=amount*multiplier;
-  if(!target.kind&&target.shield>0){const used=Math.min(target.shield,value);target.shield-=used;value-=used;this.effect(room,'shield',target.x,target.y,target.team,.2)}
+  if(!target.kind&&target.shield>0){const used=Math.min(target.shield,value);target.shield-=used;if(target.shield<=0)target.permanentShield=false;value-=used;this.effect(room,'shield',target.x,target.y,target.team,.2)}
   target.hp=Math.max(0,target.hp-value);
   if(!target.kind&&slow)target.slow=Math.max(target.slow,slow);
   if(source.pulseSlow&&target.kind!=='tower'&&target.kind!=='core')target.pulseSlow=Math.max(target.pulseSlow||0,source.pulseSlow);
@@ -479,7 +479,7 @@ export class Game{
     const def=TANKS[t.type];if(t.hp<=0){t.respawn-=dt;if(t.respawn<=0)this.resetTank(room,t);continue}
     const i=t.bot?this.botInput(room,t,dt):now-t.lastInput>350?neutral(t.angle):t.input;
     for(const key of ['fireCd','dashCd','dashTime','shieldTime','minorCd','minorSpeed','boost','rage','slow','pulseSlow','stun','armor','cloak','rangeFlash','scope','phase','overload'])t[key]=Math.max(0,t[key]-dt);t.guard=Math.max(0,(t.guard||0)-dt);if(t.guard===0)t.guardReduction=0;
-    if(t.shieldTime===0)t.shield=0;t.skillCd=t.skillCd.map(cd=>Math.max(0,cd-dt));t.angle=i.angle;
+    if(t.shieldTime===0&&!t.permanentShield)t.shield=0;t.skillCd=t.skillCd.map(cd=>Math.max(0,cd-dt));t.angle=i.angle;
     if(t.stun>0){t.vx=t.vy=0;t.dashTime=0;continue}
     if(t.recall>0){if(i.x||i.y){t.recall=0;this.effect(room,'recall-cancel',t.x,t.y,t.team,.35)}else{t.recall=Math.max(0,t.recall-dt);if(t.recall===0){const p=spawn(room,t.team,t.radius);if(p){t.x=p.x;t.y=p.y;t.vx=t.vy=0;this.effect(room,'recall-arrive',t.x,t.y,t.team,.7)}}}}
     if(i.recall&&t.recall<=0){t.recall=BALANCE.progression.recallChannel;t.recallTotal=BALANCE.progression.recallChannel;this.effect(room,'recall-start',t.x,t.y,t.team,.5)}
@@ -558,7 +558,7 @@ export class Game{
   if(skill==='heal')t.hp=Math.min(t.maxHp,t.hp+cfg.minorHeal);
   else if(skill==='speed')t.minorSpeed=cfg.minorSpeedDuration;
   else if(skill==='dash'){this.effect(room,'dash',t.x,t.y,t.team,.35);this.move(room,t,Math.cos(t.angle)*cfg.minorDashDistance,Math.sin(t.angle)*cfg.minorDashDistance);this.effect(room,'dash',t.x,t.y,t.team,.35)}
-  else if(skill==='shield'){t.shield=cfg.minorShield;t.shieldTime=0;this.effect(room,'shield',t.x,t.y,t.team,.5)}
+  else if(skill==='shield'){t.shield=cfg.minorShield;t.shieldTime=0;t.permanentShield=true;this.effect(room,'shield',t.x,t.y,t.team,.5)}
   t.minorCd=cfg.minorSkillCooldown;return true;
  }
  updateHealing(room,dt){
