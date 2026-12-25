@@ -4,14 +4,14 @@
 <body>
 <header class="topbar">
   <a class="brand" href="./" aria-label="Ironburst Arena"><span class="brandmark">I</span><span>IRONBURST <b>ARENA</b></span></a>
-  <div class="header-right"><button id="menu" class="compact menu-button" aria-expanded="true" aria-controls="menuOverlay">☰ MENU</button><span id="serverStatus" class="server-status"><i id="signal"></i> Connecting</span><button id="mute" class="icon-button" title="Bật/tắt âm thanh" aria-label="Bật tắt âm thanh">♫</button><button id="fullscreen" class="icon-button" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button></div>
+  <div class="header-right"><button id="menu" class="compact menu-button" aria-expanded="true" aria-controls="menuOverlay">⌂ HOME</button><span id="serverStatus" class="server-status"><i id="signal"></i> Connecting</span><button id="mute" class="icon-button" title="Bật/tắt âm thanh" aria-label="Bật tắt âm thanh">♫</button><button id="fullscreen" class="icon-button" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button></div>
 </header>
 <main class="workspace">
  <section class="arena-panel">
   <div class="arena-bar"><div><small id="arenaMode">COMBAT ARENA</small><strong id="arenaName">Foundry Outpost</strong></div><div id="matchHud" class="match-hud" hidden><b class="blue" id="blueScore">0</b><span><strong id="time">03:00</strong><small id="objective">FIRST TO 10</small></span><b class="red" id="redScore">0</b></div><div class="room-badge" id="roomTag">PREVIEW</div></div>
   <div class="viewport" id="viewport">
     <div class="canvas-wrap" id="canvasWrap"><canvas id="arena" width="1200" height="760" aria-label="Đấu trường xe tăng"></canvas>
-    <div class="overlay welcome" id="preview"><div><small>IRONBURST ARENA</small><h1>Enter the arena<span>.</span></h1><p>Mở MENU để chọn xe tăng và bắt đầu chiến đấu.</p></div></div>
+    <div class="overlay welcome" id="preview"><div><small>IRONBURST ARENA</small><h1>Enter the arena<span>.</span></h1><p>Chọn chế độ, xe tăng hoặc phòng LAN từ Home để bắt đầu.</p></div></div>
     <div class="overlay" id="roundOverlay" hidden><div class="round-card"><small id="roundKicker">ROUND</small><h2 id="roundTitle">Waiting for opponent</h2><p id="roundDetail"></p><button id="rematch" class="primary" hidden>CHƠI LẠI →</button></div></div>
     <div id="death" hidden class="death">ĐANG HỒI SINH <span id="countdown"></span></div>
     <div class="map-legend"><span class="blue">● BLUE</span><span class="red">● RED</span></div>
@@ -22,11 +22,22 @@
     
   </div>
  </section>
- <div id="menuOverlay" class="menu-overlay"><div class="menu-content"><aside class="panel" id="setup">
-  <div class="panel-title"><div><small>DEPLOYMENT</small><h2>Chọn trận đấu</h2></div><span class="pilot-mark">✦</span></div>
+ <div id="menuOverlay" class="menu-overlay"><div class="menu-content">
+ <aside class="panel home-panel" id="homeScreen">
+  <div class="panel-title"><div><small>WELCOME PILOT</small><h2>Ironburst Arena</h2></div><span class="pilot-mark">✦</span></div>
+  <p class="home-intro">Chào mừng đến đấu trường. Chọn một thao tác để bắt đầu trận đấu hoặc thiết lập trải nghiệm.</p>
+  <label for="name">TÊN NGƯỜI CHƠI</label><input id="name" maxlength="20" autocomplete="nickname" spellcheck="false">
+  <div class="home-actions">
+   <button id="homePlay" class="primary"><span>CHƠI NGAY</span><span>→</span></button>
+   <button id="homeTank" class="home-action"><b>▣ CHỌN XE TĂNG</b><small>Xem vai trò và kỹ năng</small></button>
+   <button id="homeLan" class="home-action"><b>⌁ PHÒNG LAN</b><small>Tạo phòng hoặc tham gia bạn bè</small></button>
+   <button id="homeSettings" class="home-action"><b>⚙ CÀI ĐẶT</b><small>Âm thanh và hiển thị</small></button>
+  </div>
+ </aside>
+ <aside class="panel" id="setup" hidden>
+  <div class="panel-title"><div><small>DEPLOYMENT</small><h2>Thiết lập trận đấu</h2></div><button id="backHome" class="compact">← HOME</button></div>
   <nav class="tabs" aria-label="Cấu hình trận"><button data-tab="mode" class="active">Chế độ</button><button data-tab="tank">Xe tăng</button><button data-tab="lan">Phòng LAN</button></nav>
   <div class="tab-pane" id="tab-mode">
-    <label for="name">TÊN NGƯỜI CHƠI</label><input id="name" value="NTM" maxlength="20" autocomplete="nickname">
     <label>CHẾ ĐỘ THI ĐẤU</label><div id="modeGrid" class="mode-grid"></div>
     <div class="bot-head"><label for="botCount">SỐ LƯỢNG BOT</label><strong id="botValue">3</strong></div>
     <input type="range" id="botCount" min="1" max="10" value="3" aria-label="Số bot">
@@ -41,8 +52,8 @@
   </div>
   <div class="setup-bottom"><div id="selectedSummary" class="selection-summary"></div><button id="deploy" class="primary">TẠO TRẬN ĐẤU <span>→</span></button><p class="notice" id="notice" aria-live="polite"></p></div>
  </aside>
- <aside class="panel" id="settings">
-   <div class="panel-title"><div><small>MENU</small><h2>Cài đặt</h2></div><button id="closeMenu" class="compact" aria-label="Đóng menu">✕</button></div>
+ <aside class="panel" id="settings" hidden>
+   <div class="panel-title"><div><small>MENU</small><h2>Cài đặt</h2></div><button id="closeMenu" class="compact" aria-label="Quay lại">← BACK</button></div>
    <label class="setting-toggle"><input type="checkbox" id="showRanges" checked> Hiển thị tầm bắn theo ngữ cảnh</label>
    <label for="masterVolume">ÂM LƯỢNG TỔNG</label><input id="masterVolume" type="range" min="0" max="100" value="70">
    <label for="musicVolume">NHẠC NỀN</label><input id="musicVolume" type="range" min="0" max="100" value="45">

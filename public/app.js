@@ -10,6 +10,12 @@ const pointer={x:900,y:380,fire:false},keys=new Set();
 let viewWidth=W,viewHeight=H,pixelRatio=1,menuOpen=true,showRanges=true;
 let camera=cameraFor(arenaFor(mode),null,true);
 const icons={solo:'◎',pve:'◆',pvp:'✦',siege:'⬢'};
+const playerNames=['SteelFox','NeonViper','IronNova','ShadowByte','RogueComet','FrostRider','PixelWolf','StormPilot','EchoBlade','TurboHawk','CrimsonBolt','LunarTank','NovaRanger','PhantomGear','BlitzCore'];
+const randomPlayerName=()=>playerNames[Math.floor(Math.random()*playerNames.length)]+'-'+String(Math.floor(10+Math.random()*90));
+const nameInput=$('name');
+try{nameInput.value=localStorage.getItem('ironburst.playerName')||randomPlayerName();localStorage.setItem('ironburst.playerName',nameInput.value)}catch{nameInput.value=randomPlayerName()}
+nameInput.addEventListener('input',()=>{try{localStorage.setItem('ironburst.playerName',nameInput.value)}catch{}});
+
 const notice=text=>{if(session){$('liveNotice').textContent=text;$('menuNotice').textContent=text}else $('notice').textContent=text};
 const setOnline=(on,label)=>{$('signal').className=on?'online':'offline';$('serverStatus').lastChild.textContent=' '+label};
 function resize(){
@@ -21,9 +27,17 @@ function resize(){
 }
 new ResizeObserver(resize).observe($('viewport'));resize();
 fetch(apiUrl('/health')).then(r=>{if(!r.ok)throw Error();setOnline(true,'LAN online')}).catch(()=>setOnline(false,'Offline'));
-function setMenu(open){menuOpen=open;clearInput();$('menuOverlay').hidden=!open;$('menu').setAttribute('aria-expanded',String(open));if(open&&activeTab==='lan'&&!session)refreshRooms()}
+function showHome(){ $('homeScreen').hidden=false;$('setup').hidden=true;$('settings').hidden=true }
+function showSetup(tab='mode'){ $('homeScreen').hidden=true;$('setup').hidden=false;$('settings').hidden=true;selectTab(tab) }
+function showSettings(){ $('homeScreen').hidden=true;$('setup').hidden=true;$('settings').hidden=false }
+function setMenu(open){menuOpen=open;clearInput();$('menuOverlay').hidden=!open;$('menu').setAttribute('aria-expanded',String(open));if(open){if(session)showSettings();else showHome();if(activeTab==='lan'&&!session)refreshRooms()}}
 $('menu').onclick=()=>{uiSound();setMenu(!menuOpen)};
-$('closeMenu').onclick=()=>{uiSound();setMenu(false)};
+$('homePlay').onclick=()=>{uiSound();showSetup('mode')};
+$('homeTank').onclick=()=>{uiSound();showSetup('tank')};
+$('homeLan').onclick=()=>{uiSound();showSetup('lan')};
+$('homeSettings').onclick=()=>{uiSound();showSettings()};
+$('backHome').onclick=()=>{uiSound();showHome()};
+$('closeMenu').onclick=()=>{uiSound();if(session)setMenu(false);else showHome()};
 window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();setMenu(!menuOpen)}});
 try{showRanges=localStorage.getItem('ironburst.ranges')!=='false'}catch{}
 $('showRanges').checked=showRanges;$('showRanges').onchange=e=>{showRanges=e.target.checked;try{localStorage.setItem('ironburst.ranges',String(showRanges))}catch{}};
@@ -70,7 +84,7 @@ function drawRooms(){
 async function refreshRooms(){try{const r=await fetch(apiUrl('/api/rooms'),{cache:'no-store'});if(!r.ok)throw Error();rooms=(await r.json()).rooms;drawRooms()}catch{$('rooms').replaceChildren(el('p','notice','Không kết nối được server.'))}}
 $('refreshRooms').onclick=refreshRooms;$('prevPage').onclick=()=>{page--;drawRooms()};$('nextPage').onclick=()=>{page++;drawRooms()};setInterval(()=>{if(activeTab==='lan'&&!session)refreshRooms()},3000);
 function clearInput(){keys.clear();pointer.fire=false;queued={q:false,e:false,r:false}}
-function clearSession(){resetAudio();session=null;stream?.close();stream=null;state=previous=null;clearInput();lastRoster=lastRound='';$('setup').hidden=false;$('matchDetails').hidden=true;$('livePanel').hidden=true;setMenu(true);$('preview').hidden=false;$('roundOverlay').hidden=$('matchHud').hidden=$('death').hidden=true;$('roomTag').textContent='PREVIEW';$('arenaMode').textContent='COMBAT ARENA';updateSelection()}
+function clearSession(){resetAudio();session=null;stream?.close();stream=null;state=previous=null;clearInput();lastRoster=lastRound='';$('setup').hidden=true;$('settings').hidden=true;$('matchDetails').hidden=true;$('livePanel').hidden=true;showHome();setMenu(true);$('preview').hidden=false;$('roundOverlay').hidden=$('matchHud').hidden=$('death').hidden=true;$('roomTag').textContent='PREVIEW';$('arenaMode').textContent='COMBAT ARENA';updateSelection()}
 async function leave(){const old=session;clearSession();if(old)try{await api('/api/leave',{},old.token)}catch{}notice('');if(activeTab==='lan')refreshRooms()}
 function buildLiveSkills(type){
  const t=TANKS[type],node=$('liveSkills');node.replaceChildren();
@@ -88,7 +102,7 @@ async function enter(code){
   localStream.onmessage=e=>{if(session!==s)return;const next=JSON.parse(e.data);previous=state?.round===next.round?state:null;state=next;lastSnapshot=performance.now();setOnline(true,'Live · LAN');playEffects(next.effects,me());if(next.phase==='finished'){const key=next.code+':'+next.round;if(key!==lastRound){lastRound=key;roundSound(next.winner===me()?.team)}}};
   localStream.onerror=()=>{if(session===s){setOnline(false,'Reconnect…');notice('Mất kết nối, đang thử lại…')}};
   localStream.onopen=()=>{if(session===s)notice('')};
-  $('setup').hidden=true;$('matchDetails').hidden=false;$('livePanel').hidden=false;setMenu(false);$('preview').hidden=true;$('matchHud').hidden=false;$('roomTag').textContent=s.code;$('liveRoom').textContent=s.code;
+  $('setup').hidden=true;$('settings').hidden=true;$('homeScreen').hidden=true;$('matchDetails').hidden=false;$('livePanel').hidden=false;setMenu(false);$('preview').hidden=true;$('matchHud').hidden=false;$('roomTag').textContent=s.code;$('liveRoom').textContent=s.code;
   $('arenaMode').textContent=MODES[s.mode].name.toUpperCase();$('arenaName').textContent=ARENAS[arenaFor(s.mode)].name;buildLiveSkills(tankClass);$('pilotName').textContent=$('name').value||'Pilot';$('liveClass').textContent=TANKS[tankClass].role[0];$('structureInfo').hidden=s.mode!=='siege';
  }catch(e){notice(e.message)}finally{joining=false;$('deploy').disabled=$('join').disabled=false}
 }

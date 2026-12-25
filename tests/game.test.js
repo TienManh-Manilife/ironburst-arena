@@ -504,3 +504,17 @@ test('SSE snapshot payload is serialized once per room and team while preserving
  assert.ok(!blueView.tanks.some(t=>t.id===red.id));
  assert.ok(redView.tanks.some(t=>t.id===red.id));
 });
+
+
+test('damage hitboxes are 20% larger while snapshots and rendering radii stay unchanged',()=>{
+ const g=new Game(),a=g.join({mode:'pvp',type:'striker'}),b=g.join({code:a.code,type:'bulwark'});
+ const {room:r,t}=g.session(a.token),target=g.session(b.token).t;
+ r.walls=[];r.structures=[];
+ Object.assign(target,{x:500,y:400});Object.assign(t,{x:300,y:target.y+target.radius*1.1+3,angle:0});
+ const visualRadius=target.radius,expectedHp=target.hp;
+ assert.equal(g.fire(r,t,0,{damage:7,speed:760,radius:3,range:500}),true);
+ for(let i=0;i<30&&target.hp===expectedHp;i++)g.step(1/30);
+ assert.equal(target.hp,expectedHp-7,'a shot grazing the enlarged 20% hitbox should connect');
+ assert.equal(target.radius,visualRadius,'the authoritative visual radius must remain unchanged');
+ assert.equal(g.snapshot(r,t.id).tanks.find(x=>x.id===target.id).radius,visualRadius,'snapshot radius must remain unchanged for rendering');
+});
