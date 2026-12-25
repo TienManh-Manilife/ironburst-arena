@@ -405,7 +405,7 @@ export const BALANCE = {
 
   // ===== LÍNH =====
   minion: {
-    waveInterval: 24, // Khoảng thời gian giữa hai đợt lính, tính bằng giây.
+    waveInterval: 36, // Khoảng thời gian giữa hai đợt lính; tăng 50% so với 24 giây trước đây.
     waveSize: 5, // Số lính mỗi đội được tạo ở mỗi lane trong một đợt.
     maxCount: 150, // Tổng số lính tối đa được phép tồn tại trong bản đồ cùng lúc.
     lifetime: 112, // Tuổi thọ tối đa của mỗi lính trước khi tự biến mất.
@@ -447,6 +447,7 @@ export const BALANCE = {
   // ===== TIẾN TRÌNH TRONG TRẬN =====
   progression: {
     minorSkillCooldown: 20, // Hồi chiêu dùng chung cho bốn kỹ năng phụ.
+    respawnPerDeath: 1.5, // Mỗi lần chết làm tăng thêm 1.5 giây vào thời gian hồi sinh cơ bản.
     recallChannel: 5, // Thời gian niệm biến về căn cứ.
     healZoneRadius: 112, // Bán kính vùng hồi máu quanh khu vực hồi sinh.
     healZoneRate: 20, // Tốc độ hồi máu trong cửa sổ hồi phục.

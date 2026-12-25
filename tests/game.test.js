@@ -33,7 +33,7 @@ test('server simulates movement, collision, shots, damage and respawn',()=>{
  g.input(a.token,{fire:true,angle:0});
  for(let i=0;i<260&&!target.deaths;i++){g.input(a.token,{fire:true,angle:0});g.step();}
  assert.ok(target.deaths>=1);assert.ok(r.score.blue>=1);
- g.input(a.token,{});for(let i=0;i<100;i++)g.step();assert.equal(target.hp,target.maxHp);
+ g.input(a.token,{});for(let i=0;i<220;i++)g.step();assert.equal(target.hp,target.maxHp);
  t.x=25;t.y=380;g.input(a.token,{x:-1});g.step();assert.ok(t.x>=25);
 });
 test('actual HTTP server serves client, room, stream, input and leave',async()=>{
@@ -398,7 +398,7 @@ test('editing only balance.js changes authoritative combat, hitboxes, unit stats
   assert.equal(enemy.hp,233-17-51);
   g.cast(r,t,1);assert.equal(r.bullets.at(-1).damage,43);assert.equal(r.bullets.at(-1).stun,2);
   g.cast(r,t,2);assert.equal(r.bullets.at(-1).damage,24);assert.equal(r.bullets.at(-1).pulseSlow,5);
-  g.damage(r,enemy,1000,t);assert.equal(enemy.respawn,9);
+  g.damage(r,enemy,1000,t);assert.equal(enemy.respawn,10.5);
   const s=g.join({mode:'siege',botCount:1}),room=g.session(s.token).room;
   const tower=room.structures.find(s=>s.tier==='outer'),inner=room.structures.find(s=>s.tier==='inner'),core=room.structures.find(s=>s.kind==='core'),m=room.minions[0],n=room.neutrals[0];
   assert.deepEqual([tower.hp,inner.hp,core.hp,tower.radius,core.radius,range(tower)],[999,1111,4444,31,70,200]);
@@ -543,9 +543,28 @@ test('universal minor skills heal, speed up, dash and retain a refreshable shiel
 test('recall channels for five seconds, teleports to spawn and cancels on movement or damage',()=>{
  const g=new Game(),a=g.join({mode:'solo'}),{room:r,t}=g.session(a.token);const origin={x:t.x,y:t.y};
  g.input(a.token,{recall:true});g.step();assert.ok(t.recall>0);g.input(a.token,{});
- for(let i=0;i<152;i++)g.step();assert.equal(t.recall,0);assert.ok(Math.hypot(t.x-origin.x,t.y-origin.y)>1);
+ for(let i=0;i<152;i++)g.step();assert.equal(t.recall,0);assert.ok(Math.hypot(t.x-origin.x,t.y-origin.y)>1);const zone=r.healingZones.find(z=>z.team===t.team);assert.ok(Math.hypot(t.x-zone.x,t.y-zone.y)<=zone.radius-t.radius,'recall lands fully inside the allied healing zone');
  g.input(a.token,{recall:true});g.step();assert.ok(t.recall>0);g.input(a.token,{x:1});g.step();assert.equal(t.recall,0,'movement cancels channel');
  g.input(a.token,{recall:true});g.step();assert.ok(t.recall>0);g.damage(r,t,1,{id:'enemy',team:'red'});assert.equal(t.recall,0,'taking damage cancels channel');
+});
+
+
+test('Siege minion waves spawn 50 percent less frequently',()=>{
+ const g=new Game(),a=g.join({mode:'siege',botCount:0}),b=g.join({code:a.code}),{room:r}=g.session(a.token);
+ assert.equal(r.wave,1);assert.equal(r.waveTimer,36);
+ g.updateUnits(r,35.9);assert.equal(r.wave,1);
+ g.updateUnits(r,.11);assert.equal(r.wave,2);
+ assert.equal(r.waveTimer,36);
+});
+test('tank respawn delay scales by deaths and respawns inside allied healing zone',()=>{
+ const g=new Game(),a=g.join({mode:'pvp'}),b=g.join({code:a.code});
+ const {room:r,t}=g.session(a.token),enemy=g.session(b.token).t,enemyZone=r.healingZones.find(z=>z.team===enemy.team);
+ enemy.x=enemyZone.x+enemyZone.radius+100;enemy.y=enemyZone.y;
+ g.damage(r,t,999,enemy);assert.equal(t.deaths,1);assert.equal(t.respawn,4.5);
+ t.hp=1;g.damage(r,t,999,enemy);assert.equal(t.deaths,2);assert.equal(t.respawn,6);
+ t.respawn=1/30;g.step();assert.equal(t.hp,t.maxHp);
+ const zone=r.healingZones.find(z=>z.team===t.team);
+ assert.ok(Math.hypot(t.x-zone.x,t.y-zone.y)<=zone.radius-t.radius,'respawn lands fully inside the allied healing zone');
 });
 
 test('healing zones heal continuously to full with a ten-second cooldown from activation',()=>{
