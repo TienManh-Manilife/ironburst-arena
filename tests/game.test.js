@@ -129,7 +129,7 @@ test('each class has three server-authoritative abilities and cooldowns',()=>{
 });
 test('Bastion absorbs damage and Repair Field heals damaged allies',()=>{
  const g=new Game(),a=g.join({mode:'pvp',type:'bulwark'}),b=g.join({code:a.code});
- const {room:r,t}=g.session(a.token),attacker=g.session(b.token).t;
+ const {room:r,t}=g.session(a.token),attacker=g.session(b.token).t;Object.assign(attacker,{x:600,y:500});
  g.cast(r,t,0);g.damage(r,t,30,attacker);assert.equal(t.hp,t.maxHp);assert.equal(t.shield,25);
  g.damage(r,t,40,attacker);assert.equal(t.hp,t.maxHp-15);assert.equal(t.shield,0);
  const h=new Game(),s=h.join({mode:'pve',type:'warden',botCount:1}),s2=h.join({code:s.code});
@@ -523,10 +523,10 @@ test('damage hitboxes are 20% larger while snapshots and rendering radii stay un
 test('match progression starts fresh, rewards enemy minions and scales level stats',()=>{
  const g=new Game(),a=g.join({mode:'solo',minorSkill:'shield'}),{room:r,t}=g.session(a.token);
  assert.equal(t.gold,0);assert.equal(t.level,0);assert.equal(t.xp,0);assert.equal(t.minorSkill,'shield');
- t.xp=t.xpToNext-8;const baseHp=TANKS[t.type].hp;const minion={id:'reward-minion',kind:'minion',team:'red',hp:1,maxHp:1,radius:10,x:800,y:400};
+ t.x=600;t.y=500;t.xp=t.xpToNext-8;const baseHp=TANKS[t.type].hp;const minion={id:'reward-minion',kind:'minion',team:'red',hp:1,maxHp:1,radius:10,x:800,y:400};
  g.damage(r,minion,5,t);
  assert.equal(t.gold,BALANCE.progression.rewards.minion.gold);assert.equal(t.level,1);assert.equal(t.maxHp,baseHp*1.05);assert.equal(t.hp,t.maxHp);
- t.x=600;t.y=500;const enemy=g.addTank(r,'Enemy','bulwark','red');Object.assign(enemy,{x:800,y:500});const before=enemy.hp;
+ const enemy=g.addTank(r,'Enemy','bulwark','red');Object.assign(enemy,{x:800,y:500});const before=enemy.hp;
  t.level=2;g.damage(r,enemy,10,t);assert.equal(enemy.hp,before-10*(1+2*BALANCE.progression.damagePerLevel));
 });
 
@@ -550,8 +550,8 @@ test('recall channels for five seconds, teleports to spawn and cancels on moveme
 
 test('healing zones pulse at 20 HP/s for one second, then wait ten seconds and block outgoing damage',()=>{
  const g=new Game(),a=g.join({mode:'solo'}),{room:r,t}=g.session(a.token),zone=r.healingZones.find(z=>z.team===t.team);
- t.x=zone.x;t.y=zone.y;t.hp=t.maxHp-100;r.clock=1;g.updateHealing(r,1);assert.equal(t.hp,t.maxHp-80);
- r.clock=2.1;g.updateHealing(r,1);assert.equal(t.hp,t.maxHp-80,'healing pulse ends after one second');
+ t.x=zone.x;t.y=zone.y;t.hp=t.maxHp-50;r.clock=1;g.updateHealing(r,1);assert.equal(t.hp,t.maxHp-30);
+ r.clock=2.1;g.updateHealing(r,1);assert.equal(t.hp,t.maxHp-30,'healing pulse ends after one second');
  const enemy=g.addTank(r,'Enemy','bulwark','red');enemy.hp=enemy.maxHp;g.damage(r,enemy,20,t);assert.equal(enemy.hp,enemy.maxHp,'attacks from inside the healing zone are suppressed');
  t.x=zone.x+zone.radius+30;g.damage(r,enemy,20,t);assert.equal(enemy.hp,enemy.maxHp-20,'attacks work after leaving the zone');
 });
