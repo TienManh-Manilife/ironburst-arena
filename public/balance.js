@@ -444,6 +444,31 @@ export const BALANCE = {
     respawnFireDelay: 1, // Thời gian chờ sau khi quái rừng hồi sinh trước khi được bắn.
   },
 
+  // ===== TIẾN TRÌNH TRONG TRẬN =====
+  progression: {
+    minorSkillCooldown: 20, // Hồi chiêu dùng chung cho bốn kỹ năng phụ.
+    recallChannel: 5, // Thời gian niệm biến về căn cứ.
+    healZoneRadius: 112, // Bán kính vùng hồi máu quanh khu vực hồi sinh.
+    healZoneRate: 20, // Tốc độ hồi máu trong cửa sổ hồi phục.
+    healZoneWindow: 1, // Mỗi lần kích hoạt hồi trong một giây.
+    healZoneCooldown: 10, // Mỗi đơn vị chỉ kích hoạt lại sau 10 giây.
+    minorHeal: 30, // HP hồi từ kỹ năng phụ.
+    minorSpeedMultiplier: 1.2, // Tăng tốc 20%.
+    minorSpeedDuration: 3, // Thời gian tăng tốc.
+    minorDashDistance: 100, // Quãng đường lướt.
+    minorShield: 30, // Sức mạnh khiên phụ; không tự hết hạn.
+    maxLevel: 20, // Cấp tối đa trong một trận.
+    hpPerLevel: 0.05, // Mỗi cấp tăng 5% HP cơ bản.
+    damagePerLevel: 0.02, // Mỗi cấp tăng 2% sát thương cơ bản.
+    xpBase: 100, // XP cần cho cấp đầu tiên.
+    xpStep: 30, // Mỗi cấp tiếp theo cần thêm lượng XP này.
+    rewards: {
+      neutral: { gold: 10, xp: 15 }, // Quái rừng nhỏ.
+      minion: { gold: 5, xp: 8 }, // Lính địch.
+      player: { gold: 50, xp: 75 }, // Tank địch bị hạ.
+    },
+  },
+
   // ===== CHẾ ĐỘ CHƠI =====
   modes: {
     solo: { // Chế độ luyện tập cá nhân đối đầu bot.
