@@ -163,7 +163,7 @@ export class Game{
  startRound(room){
   Object.assign(room,{phase:'playing',remaining:MODES[room.mode].duration,winner:null,score:{blue:0,red:0},bullets:[],mines:[],effects:[],structures:structuresFor(room.mode),minions:[],neutrals:neutralFor(room.mode),drones:[],decoys:[],shells:[],wave:0,waveTimer:0});room.round++;
   const all=[...room.tanks.values()];for(const t of all)t.hp=0;
-  for(const t of all){t.level=0;t.xp=0;t.gold=0;t.xpToNext=BALANCE.progression.xpBase;t.maxHp=TANKS[t.type].hp;t.minorCd=0;t.minorSpeed=0;t.minorSkill=MINOR_SKILLS.has(t.minorSkill)?t.minorSkill:'heal';t.healReadyAt=0;t.healUntil=0;this.resetTank(room,t);t.kills=t.deaths=0}
+  for(const t of all){t.level=0;t.xp=0;t.gold=0;t.items=[];t.itemDamageMultiplier=1;t.itemDamageReduction=0;t.itemSpeedMultiplier=1;t.xpToNext=BALANCE.progression.xpBase;t.maxHp=TANKS[t.type].hp;t.minorCd=0;t.minorSpeed=0;t.minorSkill=MINOR_SKILLS.has(t.minorSkill)?t.minorSkill:'heal';t.healReadyAt=0;t.healUntil=0;this.resetTank(room,t);t.kills=t.deaths=0}
   if(room.mode==='siege')this.spawnWave(room)
  }
  finishRound(room,winner){room.phase='finished';room.winner=winner;room.bullets=[];room.mines=[];room.drones=[];room.decoys=[];room.shells=[];for(const t of room.tanks.values())t.input=neutral(t.angle)}
