@@ -510,7 +510,7 @@ test('damage hitboxes are 20% larger while snapshots and rendering radii stay un
  const g=new Game(),a=g.join({mode:'pvp',type:'striker'}),b=g.join({code:a.code,type:'bulwark'});
  const {room:r,t}=g.session(a.token),target=g.session(b.token).t;
  r.walls=[];r.structures=[];
- Object.assign(t,{x:300,y:424,angle:0});Object.assign(target,{x:500,y:400});
+ Object.assign(target,{x:500,y:400});Object.assign(t,{x:300,y:target.y+target.radius*1.1+3,angle:0});
  const visualRadius=target.radius,expectedHp=target.hp;
  assert.equal(g.fire(r,t,0,{damage:7,speed:760,radius:3,range:500}),true);
  for(let i=0;i<30&&target.hp===expectedHp;i++)g.step(1/30);
