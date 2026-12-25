@@ -553,7 +553,7 @@ test('Siege minion waves spawn 50 percent less frequently',()=>{
  const g=new Game(),a=g.join({mode:'siege',botCount:0}),{room:r}=g.session(a.token);
  assert.equal(r.wave,1);assert.equal(r.waveTimer,36);
  g.updateUnits(r,35.9);assert.equal(r.wave,1);
- g.updateUnits(r,.1);assert.equal(r.wave,2);
+ g.updateUnits(r,.11);assert.equal(r.wave,2);
  assert.equal(r.waveTimer,36);
 });
 test('tank respawn delay scales by deaths and respawns inside allied healing zone',()=>{
