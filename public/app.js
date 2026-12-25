@@ -118,7 +118,7 @@ $('menuLeave').onclick=leave;
  const shopCatalog=[['edge','Plasma Edge',100,'+2% sát thương mỗi cấp'],['plating','Aegis Plating',100,'Giảm 2% sát thương nhận vào mỗi cấp'],['boots','Vector Boots',80,'+2% tốc độ di chuyển mỗi cấp'],['reactor','Core Reactor',120,'+10 HP tối đa và hiện tại mỗi cấp']];
  let shopSignature='';
  function refreshShop(t){
-  const levels=t.itemLevels||{},signature=JSON.stringify([t.gold,levels]);if(signature===shopSignature)return;shopSignature=signature;
+  const levels=t.itemLevels||{},signature=JSON.stringify([t.gold,levels,t.hp>0,state?.phase]);if(signature===shopSignature)return;shopSignature=signature;
   $('shopGold').textContent=String(t.gold||0);
   $('shopItems').textContent=shopCatalog.map(([id,name])=>{const n=levels[id]||0;return n?name+' '+n+'/15':''}).filter(Boolean).join(' · ')||'Chưa có trang bị';
   $('shopList').replaceChildren(...shopCatalog.map(([id,name,cost,desc])=>{const level=levels[id]||0,maxed=level>=15,row=el('div','shop-item'+(level?' purchased':'')+(maxed?' maxed':''));const info=el('div');info.append(el('strong','',name),el('small','',desc+' · '+cost+' vàng · '+level+'/15'));const buy=el('button','compact',maxed?'TỐI ĐA':'MUA');buy.disabled=maxed||(t.gold||0)<cost||t.hp<=0||state?.phase!=='playing';buy.onclick=async()=>{buy.disabled=true;try{await api('/api/shop/buy',{itemId:id},session?.token);notice('Đã nâng cấp '+name+' lên cấp '+(level+1)+'.')}catch(e){notice(e.message);buy.disabled=false}};row.append(info,buy);return row}));
