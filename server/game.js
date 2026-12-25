@@ -407,7 +407,7 @@ export class Game{
    if(shell.life>0){remaining.push(shell);continue}
    this.effect(room,'explosion',shell.targetX,shell.targetY,shell.team,.7,{size:shell.radius/48});
    const source={id:shell.owner,owner:shell.owner,team:shell.team,tankSource:true,originX:shell.originX,originY:shell.originY};
-   const rr=shell.radius*shell.radius,x=shell.targetX,y=shell.targetY;
+   const x=shell.targetX,y=shell.targetY;
    const hit=target=>{
     if(target.team===shell.team||target.hp<=0)return;
     const dx=target.x-x,dy=target.y-y;
