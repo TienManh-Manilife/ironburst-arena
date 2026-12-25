@@ -94,11 +94,12 @@ export function normalizeInput(v={}){
  const n=Math.hypot(x,y);if(n>1){x/=n;y/=n}
  return {x,y,angle:num(v.angle)%(Math.PI*2),fire:v.fire===true,dash:v.dash===true,q:v.q===true,e:v.e===true,r:v.r===true,recall:v.recall===true,minor:v.minor===true,aimX:Number.isFinite(v.aimX)?v.aimX:null,aimY:Number.isFinite(v.aimY)?v.aimY:null};
 }
+const STORE_MAX_LEVEL=15;
 const STORE_ITEMS=Object.freeze({
- edge:{name:'Plasma Edge',cost:100,damage:0.12,description:'+12% sát thương'},
- plating:{name:'Aegis Plating',cost:100,reduction:0.10,description:'Giảm 10% sát thương nhận vào'},
- boots:{name:'Vector Boots',cost:80,speed:0.10,description:'+10% tốc độ di chuyển'},
- reactor:{name:'Core Reactor',cost:120,hp:25,description:'+25 HP tối đa và hiện tại'},
+ edge:{name:'Plasma Edge',cost:100,damage:0.02,description:'+2% sát thương mỗi cấp'},
+ plating:{name:'Aegis Plating',cost:100,reduction:0.02,description:'Giảm 2% sát thương nhận vào mỗi cấp'},
+ boots:{name:'Vector Boots',cost:80,speed:0.02,description:'+2% tốc độ di chuyển mỗi cấp'},
+ reactor:{name:'Core Reactor',cost:120,hp:10,description:'+10 HP tối đa và hiện tại mỗi cấp'},
 });
 function normalizeRoomSettings(mode,count,difficulty){
  const defaultBots=MODES[mode].defaultBots;
@@ -121,7 +122,7 @@ export class Game{
   if(!Object.hasOwn(TANKS,type))type='striker';
   const def=TANKS[type],position=spawn(room,team,def.radius);if(!position)throw Error('No free spawn position');
   const t={id:randomUUID(),name:safeName(name),type,team,bot,...position,hp:def.hp,maxHp:def.hp,radius:def.radius,minorSkill:'heal',minorCd:0,minorSpeed:0,permanentShield:false,shield:0,gold:0,xp:0,level:0,xpToNext:BALANCE.progression.xpBase,recall:0,recallTotal:0,healReadyAt:0,healUntil:0,angle:team==='blue'?0:Math.PI,body:team==='blue'?0:Math.PI,
-   items:[],itemDamageMultiplier:1,itemDamageReduction:0,itemSpeedMultiplier:1,kills:0,deaths:0,fireCd:0,dashCd:0,dashTime:0,skillCd:[0,0,0],shield:0,shieldTime:0,guard:0,guardReduction:0,boost:0,rage:0,slow:0,pulseSlow:0,stun:0,armor:0,cloak:0,rangeFlash:0,scope:0,phase:0,overload:0,respawn:0,input:neutral(),lastInput:Date.now(),lastSeen:Date.now(),botTurn:0,botThink:0,path:[],pathIndex:0,pathTimer:0,pathTarget:null,skillThink:[0,0,0],botIntent:neutral(),vx:0,vy:0};
+   items:[],itemLevels:{edge:0,plating:0,boots:0,reactor:0},itemDamageMultiplier:1,itemDamageReduction:0,itemSpeedMultiplier:1,kills:0,deaths:0,fireCd:0,dashCd:0,dashTime:0,skillCd:[0,0,0],shield:0,shieldTime:0,guard:0,guardReduction:0,boost:0,rage:0,slow:0,pulseSlow:0,stun:0,armor:0,cloak:0,rangeFlash:0,scope:0,phase:0,overload:0,respawn:0,input:neutral(),lastInput:Date.now(),lastSeen:Date.now(),botTurn:0,botThink:0,path:[],pathIndex:0,pathTimer:0,pathTarget:null,skillThink:[0,0,0],botIntent:neutral(),vx:0,vy:0};
   room.tanks.set(t.id,t);return t;
  }
  humans(room){return [...room.tanks.values()].filter(t=>!t.bot)}
@@ -146,13 +147,13 @@ export class Game{
  buyItem(token,itemId){
   const s=this.session(token);if(!s)throw Error('Phiên chơi không hợp lệ');const {room,t}=s,item=STORE_ITEMS[itemId];
   if(!item)throw Error('Trang bị không tồn tại');if(room.phase!=='playing')throw Error('Chỉ có thể mua khi trận đang diễn ra');if(t.hp<=0)throw Error('Bạn cần hồi sinh trước khi mua');
-  if(t.items.includes(itemId))throw Error('Bạn đã sở hữu trang bị này');if(t.gold<item.cost)throw Error('Không đủ vàng');
-  t.gold-=item.cost;t.items.push(itemId);
+  const level=t.itemLevels?.[itemId]||0;if(level>=STORE_MAX_LEVEL)throw Error('Trang bị đã đạt cấp tối đa');if(t.gold<item.cost)throw Error('Không đủ vàng');
+  t.gold-=item.cost;t.itemLevels??={edge:0,plating:0,boots:0,reactor:0};t.itemLevels[itemId]=level+1;if(!t.items.includes(itemId))t.items.push(itemId);
   if(item.damage)t.itemDamageMultiplier+=item.damage;
-  if(item.reduction)t.itemDamageReduction=Math.min(.35,t.itemDamageReduction+item.reduction);
+  if(item.reduction)t.itemDamageReduction=Math.min(.30,t.itemDamageReduction+item.reduction);
   if(item.speed)t.itemSpeedMultiplier+=item.speed;
   if(item.hp){t.maxHp+=item.hp;t.hp=Math.min(t.maxHp,t.hp+item.hp)}
-  return {ok:true,gold:t.gold,items:[...t.items]};
+  return {ok:true,gold:t.gold,items:[...t.items],itemLevels:{...t.itemLevels}};
  }
  input(token,input){const s=this.session(token);if(!s)return false;s.t.input=normalizeInput(input);s.t.lastInput=s.t.lastSeen=Date.now();return true}
  roomsList(){return [...this.rooms.values()].filter(r=>r.mode!=='solo'&&this.humans(r).length<MAX_PLAYERS).map(r=>({code:r.code,mode:r.mode,humans:this.humans(r).length,maxPlayers:MAX_PLAYERS,botCount:r.botCount,difficulty:r.difficulty,phase:r.phase}));}
@@ -163,7 +164,7 @@ export class Game{
  startRound(room){
   Object.assign(room,{phase:'playing',remaining:MODES[room.mode].duration,winner:null,score:{blue:0,red:0},bullets:[],mines:[],effects:[],structures:structuresFor(room.mode),minions:[],neutrals:neutralFor(room.mode),drones:[],decoys:[],shells:[],wave:0,waveTimer:0});room.round++;
   const all=[...room.tanks.values()];for(const t of all)t.hp=0;
-  for(const t of all){t.level=0;t.xp=0;t.gold=0;t.items=[];t.itemDamageMultiplier=1;t.itemDamageReduction=0;t.itemSpeedMultiplier=1;t.xpToNext=BALANCE.progression.xpBase;t.maxHp=TANKS[t.type].hp;t.minorCd=0;t.minorSpeed=0;t.minorSkill=MINOR_SKILLS.has(t.minorSkill)?t.minorSkill:'heal';t.healReadyAt=0;t.healUntil=0;this.resetTank(room,t);t.kills=t.deaths=0}
+  for(const t of all){t.level=0;t.xp=0;t.gold=0;t.items=[];t.itemLevels={edge:0,plating:0,boots:0,reactor:0};t.itemDamageMultiplier=1;t.itemDamageReduction=0;t.itemSpeedMultiplier=1;t.xpToNext=BALANCE.progression.xpBase;t.maxHp=TANKS[t.type].hp;t.minorCd=0;t.minorSpeed=0;t.minorSkill=MINOR_SKILLS.has(t.minorSkill)?t.minorSkill:'heal';t.healReadyAt=0;t.healUntil=0;this.resetTank(room,t);t.kills=t.deaths=0}
   if(room.mode==='siege')this.spawnWave(room)
  }
  finishRound(room,winner){room.phase='finished';room.winner=winner;room.bullets=[];room.mines=[];room.drones=[];room.decoys=[];room.shells=[];for(const t of room.tanks.values())t.input=neutral(t.angle)}
@@ -615,7 +616,7 @@ export class Game{
  snapshot(room,viewerId=null){
   const viewer=viewerId?room.tanks.get(viewerId):null;
   return {code:room.code,mode:room.mode,botCount:room.botCount,difficulty:room.difficulty,arena:room.arena,tick:room.tick,score:room.score,ownerId:room.ownerId,phase:room.phase,remaining:room.remaining,winner:room.winner,round:room.round,rules:MODES[room.mode],
-   healingZones:room.healingZones,tanks:[...room.tanks.values()].filter(t=>!(t.type==='trickster'&&t.cloak>0&&viewer&&t.team!==viewer.team)).map(({id,name,type,team,bot,x,y,angle,body,hp,maxHp,kills,deaths,respawn,dashCd,radius,skillCd,shield,boost,slow,pulseSlow,stun,armor,cloak,rangeFlash,phase,scope,overload,guard,guardReduction,rage,vx,vy,minorSkill,minorCd,minorSpeed,gold,xp,level,items,xpToNext,recall,recallTotal})=>({id,name,type,team,bot,x,y,angle,body,hp,maxHp,kills,deaths,respawn,dashCd,radius,skillCd,shield,boost,rage,slow,minorSkill,minorCd,minorSpeed,gold,xp,level,items,xpToNext,recall,recallTotal,pulseSlow,stun,armor,cloak,rangeFlash,phase,scope,overload,guard,guardReduction,vx,vy})),
+   healingZones:room.healingZones,tanks:[...room.tanks.values()].filter(t=>!(t.type==='trickster'&&t.cloak>0&&viewer&&t.team!==viewer.team)).map(({id,name,type,team,bot,x,y,angle,body,hp,maxHp,kills,deaths,respawn,dashCd,radius,skillCd,shield,boost,slow,pulseSlow,stun,armor,cloak,rangeFlash,phase,scope,overload,guard,guardReduction,rage,vx,vy,minorSkill,minorCd,minorSpeed,gold,xp,level,items,itemLevels,xpToNext,recall,recallTotal})=>({id,name,type,team,bot,x,y,angle,body,hp,maxHp,kills,deaths,respawn,dashCd,radius,skillCd,shield,boost,rage,slow,minorSkill,minorCd,minorSpeed,gold,xp,level,items,xpToNext,recall,recallTotal,pulseSlow,stun,armor,cloak,rangeFlash,phase,scope,overload,guard,guardReduction,vx,vy})),
    bullets:room.bullets.map(({id,x,y,team,vx,vy,radius,kind})=>({id,x,y,team,vx,vy,radius,kind})),shells:room.shells.map(({id,x,y,targetX,targetY,team,kind,height,radius,life,total})=>({id,x,y,targetX,targetY,team,kind,height,radius,life,total})),structures:room.structures,minions:room.minions.map(({id,kind,type,lane,team,x,y,angle,radius,hp,maxHp})=>({id,kind,type,lane,team,x,y,angle,radius,hp,maxHp})),neutrals:room.neutrals.map(({id,kind,team,x,y,angle,radius,hp,maxHp,respawn})=>({id,kind,team,x,y,angle,radius,hp,maxHp,respawn})),wave:room.wave,waveTimer:room.waveTimer,mines:room.mines.map(({id,x,y,team,arm})=>({id,x,y,team,arm})),drones:room.drones.map(({id,mode,owner,team,x,y,life,overload})=>({id,mode,owner,team,x,y,life,overload})),decoys:room.decoys.map(({id,owner,team,x,y,angle,hp,maxHp,radius,life})=>({id,owner,team,x,y,angle,hp,maxHp,radius,life})),effects:room.effects,world:{width:room.width,height:room.height,walls:room.walls}};
  }
 }
