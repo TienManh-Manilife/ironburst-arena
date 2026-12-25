@@ -59,3 +59,14 @@ body{display:block}
 
 /* Match progression, universal skills and safe healing-zone HUD */
 #minorSkill{background:#0d1824;border:1px solid #344c60;color:var(--ink);border-radius:6px;padding:8px;width:100%;font-size:12px}.progression-info{grid-template-columns:repeat(3,minmax(0,1fr));margin:2px 0}.progression-info strong{font-size:12px!important}.xp-track{height:5px;background:#0b1520;border:1px solid #344c60;border-radius:4px;overflow:hidden}.xp-track b{display:block;height:100%;width:0;background:linear-gradient(90deg,#78c9f0,#c5f78b);transition:width .12s}.live-skills{grid-template-columns:repeat(3,minmax(0,1fr))!important}#livePanel .live-skills{grid-template-columns:repeat(3,minmax(0,1fr))!important}#livePanel .skill-button{min-width:0}#livePanel .skill-button strong{font-size:9px}
+
+/* Compact combat HUD: icon-only skill rail and small match gold counter */
+#livePanel{position:absolute;z-index:8;top:50%;right:12px;bottom:auto;left:auto;transform:translateY(-50%);width:auto;max-width:none;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:none}
+#livePanel .live-skills{display:flex;flex-direction:column;gap:7px;align-items:center}
+#livePanel .skill-button{width:42px;height:42px;min-width:42px;display:grid;place-items:center;padding:0;border:1px solid #587082;border-radius:9px;background:#142433eF;color:#d9e9f2;font-size:22px;line-height:1;cursor:pointer;pointer-events:auto;box-shadow:0 3px 12px #0008;transition:filter .12s,opacity .12s,box-shadow .12s,border-color .12s}
+#livePanel .skill-button.ready{filter:brightness(1.45);border-color:#b6ed8d;box-shadow:0 0 12px #a7ed8055,0 3px 12px #0008}
+#livePanel .skill-button.cooldown{filter:brightness(.38) grayscale(.75);opacity:.78;box-shadow:none;border-color:#354655}
+#livePanel .skill-button:disabled{cursor:default}
+.match-gold{position:absolute;z-index:8;top:62px;left:14px;display:flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid #8d7840a8;border-radius:6px;background:#101b27c9;color:#f2d47d;font:700 12px/1 system-ui;pointer-events:none;box-shadow:0 2px 8px #0005}
+.match-gold span{font-size:14px}.match-gold strong{font-variant-numeric:tabular-nums}
+@media(max-width:600px){#livePanel{right:5px}#livePanel .live-skills{gap:5px}#livePanel .skill-button{width:34px;height:34px;min-width:34px;font-size:18px}.match-gold{top:48px;left:7px;padding:3px 6px;font-size:10px}}
