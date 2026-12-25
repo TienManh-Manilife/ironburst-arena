@@ -583,9 +583,9 @@ test('healing zones heal continuously to full with a ten-second cooldown from ac
 test('store upgrades stack to 15 levels, charge per purchase and reset on rematch',()=>{
  const g=new Game(),a=g.join({mode:'solo'}),{room:r,t}=g.session(a.token);g.startRound(r);t.gold=10000;
  assert.equal(g.buyItem(a.token,'edge').gold,9900);assert.equal(t.itemDamageMultiplier,1.02);assert.equal(t.itemLevels.edge,1);
- for(let i=1;i<15;i++)g.buyItem(a.token,'edge');assert.equal(t.itemDamageMultiplier,1.30);assert.equal(t.itemLevels.edge,15);
+ for(let i=1;i<15;i++)g.buyItem(a.token,'edge');assert.ok(Math.abs(t.itemDamageMultiplier-1.30)<1e-9);assert.equal(t.itemLevels.edge,15);
  assert.throws(()=>g.buyItem(a.token,'edge'),/cấp tối đa/);
- assert.equal(g.buyItem(a.token,'reactor').gold,9880);assert.equal(t.maxHp,TANKS[t.type].hp+10);
+ assert.equal(g.buyItem(a.token,'reactor').gold,8380);assert.equal(t.maxHp,TANKS[t.type].hp+10);
  assert.equal(t.itemLevels.reactor,1);assert.deepEqual(g.snapshot(r,t.id).tanks.find(x=>x.id===t.id).itemLevels,t.itemLevels);
  g.finishRound(r,'blue');g.rematch(a.token);assert.deepEqual(t.items,[]);assert.deepEqual(t.itemLevels,{edge:0,plating:0,boots:0,reactor:0});assert.equal(t.itemDamageMultiplier,1);assert.equal(t.itemDamageReduction,0);assert.equal(t.itemSpeedMultiplier,1);assert.equal(t.gold,0);
 });
