@@ -61,6 +61,7 @@ export function createServer(){
         return;
       }
       if(req.method==='POST'&&url.pathname==='/api/input'){if(!session)return json(res,401,{error:'Invalid session'});game.input(token,await body(req));return json(res,200,{ok:true})}
+      if(req.method==='POST'&&url.pathname==='/api/shop/buy'){if(!session)return json(res,401,{error:'Invalid session'});return json(res,200,game.buyItem(token,(await body(req)).itemId))}
       if(req.method==='POST'&&url.pathname==='/api/rematch'){
         if(!session)return json(res,401,{error:'Invalid session'});
         game.rematch(token);return json(res,200,{ok:true});
