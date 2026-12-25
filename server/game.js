@@ -205,7 +205,7 @@ export class Game{
   }
  }
  cast(room,t,index,aim=t.input){
-  if(t.hp<=0||t.stun>0||insideZone(room,t.team,t.x,t.y)||!Number.isInteger(index)||index<0||index>2||(t.skillCd[index]||0)>0)return false;
+  if(t.hp<=0||t.stun>0||!Number.isInteger(index)||index<0||index>2||(t.skillCd[index]||0)>0)return false;
   const def=TANKS[t.type],team=t.team,skill=def.skills[index];
   if(t.type==='scout'&&index===1)t.cloak=0;
   t.skillCd[index]=skill.cd;
