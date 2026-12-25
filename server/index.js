@@ -21,6 +21,14 @@ async function body(req){
   let text='';for await(const chunk of req){text+=chunk;if(text.length>4096)throw Error('Request too large')}
   const data=JSON.parse(text||'{}');if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid JSON');return data;
 }
+export function snapshotPayload(game,room,viewerId,cache){
+  const viewer=room.tanks.get(viewerId),team=viewer?.team??'';
+  let teams=cache.get(room);
+  if(!teams){teams=new Map();cache.set(room,teams)}
+  let payload=teams.get(team);
+  if(payload===undefined){payload=JSON.stringify(game.snapshot(room,viewerId));teams.set(team,payload)}
+  return payload;
+}
 export function createServer(){
   const game=new Game(),streams=new Map();
   const server=http.createServer(async(req,res)=>{
@@ -63,14 +71,13 @@ export function createServer(){
   });
   const tick=setInterval(()=>{
     game.step();
-    {
-      for(const [token,res]of streams){
-        const s=game.session(token);
-        if(!s){res.end();streams.delete(token);continue}
-        if(res.destroyed||res.writableLength>256000){res.destroy();streams.delete(token);continue}
-        if(s.room.tick%2!==0)continue;
-        res.write('data: '+JSON.stringify(game.snapshot(s.room,s.t.id))+'\n\n');
-      }
+    const snapshotCache=new Map();
+    for(const [token,res]of streams){
+      const s=game.session(token);
+      if(!s){res.end();streams.delete(token);continue}
+      if(res.destroyed||res.writableLength>256000){res.destroy();streams.delete(token);continue}
+      if(s.room.tick%2!==0)continue;
+      res.write('data: '+snapshotPayload(game,s.room,s.t.id,snapshotCache)+'\n\n');
     }
   },1000/TICK_RATE).unref();
   server.on('close',()=>clearInterval(tick));
