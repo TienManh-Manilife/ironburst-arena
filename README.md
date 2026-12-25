@@ -190,3 +190,13 @@ Server runs at 30 simulation ticks per second, sends snapshots at 15 Hz using Se
 - Original procedural graphics and sound are an early production foundation, not final art. Five classes and two maps; cooldowns, damage, bot behavior and Siege rules need human playtesting.
 
 Private project — all rights reserved unless otherwise specified.
+
+
+## Match progression and universal skills
+
+- Every match starts each player at level 0 with 0 XP and 0 gold. Gold and XP are match-scoped and reset on rematch; gold is not a persistent account currency.
+- Player levels cap at 20. Max HP scales as `baseHp * (1 + level * 0.05)` and player-owned damage scales as `baseDamage * (1 + level * 0.02)`. Level-ups increase current HP by the same amount as the max-HP increase; levels persist through respawns within the match.
+- Default kill rewards are configurable in `public/balance.js`: neutral monster 10 gold / 15 XP, enemy minion 5 gold / 8 XP, enemy player tank 50 gold / 75 XP. XP required per level is `100 + level * 30`.
+- Players choose one tank-independent minor skill: heal 30 HP, +20% movement speed for 3 seconds, dash 100 map units, or a 30 HP shield that lasts until absorbed. All four share a 20-second cooldown. The selection is saved locally in the browser.
+- Press `F` to channel a 5-second recall to the team's spawn area. Movement or taking damage cancels it. Press `C` to use the selected minor skill.
+- Team healing zones sit behind each team's base. Allied tanks and minions receive a one-second healing pulse at 20 HP/s, with a 10-second per-unit cooldown. Offensive damage originating inside the zone is suppressed; support skills remain available.
